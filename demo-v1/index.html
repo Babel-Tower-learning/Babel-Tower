@@ -207,7 +207,7 @@ button.ghost:hover{color:var(--gold); filter:none;}
 
 /* ---------- 卡牌 ---------- */
 .card{
-  width:132px; min-height:186px; border-radius:14px; padding:9px 8px 8px;
+  width:132px; min-height:150px; border-radius:14px; padding:14px 8px 8px;   /* 默认是无图的简约卡 */
   display:flex; flex-direction:column; align-items:center; position:relative; user-select:none;
   background:linear-gradient(180deg,#f7efdd,#e8dcc0);
   border:2px solid #8a6a24; color:#3a3049;
@@ -227,21 +227,21 @@ button.ghost:hover{color:var(--gold); filter:none;}
   clip-path:polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
   filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));
 }
+.card.with-art{min-height:186px;}                   /* 带卡面图的卡 */
 .card .art{
-  font-size:46px; margin:16px 0 6px; width:74px; height:74px; line-height:74px; text-align:center;
+  font-size:46px; margin:12px 0 6px; width:74px; height:74px; display:flex; align-items:center; justify-content:center;
   background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.85), rgba(138,106,36,.15));
   border-radius:50%; box-shadow:inset 0 2px 8px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.1);
 }
-.card .cname{font-family:var(--disp); font-weight:400; font-size:17px; letter-spacing:.03em; display:flex; align-items:center; gap:5px; color:#4a3a14;}
-.card .cname .spk{font-size:12px; cursor:pointer; opacity:.7; padding:2px;}
-.card .cname .spk:hover{opacity:1; transform:scale(1.15);}
+.card .art img{width:100%; height:100%; object-fit:contain; display:block;}
+.card .cname{font-family:var(--disp); font-weight:400; font-size:19px; letter-spacing:.03em; margin-top:4px; color:#4a3a14;}
 .card .cdesc{font-size:12px; color:#5a5340; text-align:center; margin-top:auto; line-height:1.5; background:rgba(255,255,255,.4); border-radius:8px; padding:4px 5px; width:100%;}
 .card.playable{cursor:pointer;}
 .card.playable:hover{transform:rotate(calc(var(--r,0deg)*.25)) translateY(calc(var(--y,0px) - 26px)) scale(1.07); z-index:20; box-shadow:0 14px 34px rgba(0,0,0,.55), 0 0 20px rgba(232,197,106,.35);}
 .card.too-expensive{filter:grayscale(.75) brightness(.8);}
 .card.upgraded{border-color:var(--gold); box-shadow:0 8px 22px rgba(0,0,0,.45), 0 0 16px rgba(232,197,106,.5), inset 0 0 0 1px rgba(255,255,255,.5);}
 .card.selected{outline:3px solid var(--gold);}
-.hand{display:flex; justify-content:center; align-items:flex-end; min-height:200px; padding-top:16px;}
+.hand{display:flex; justify-content:center; align-items:flex-end; min-height:164px; padding-top:16px;}
 .hand .card{margin:0 -6px;}
 .pile{font-size:12px; color:var(--muted); text-align:center;}
 
@@ -327,10 +327,13 @@ button.ghost:hover{color:var(--gold); filter:none;}
   animation:veilIn .3s ease;
 }
 @keyframes veilIn{from{opacity:0;}to{opacity:1;}}
+html.locked{overflow:hidden;}                 /* 有弹层时锁住页面滚动（由脚本切换） */
+body.click-shield #app{pointer-events:none;}  /* 弹层刚关上的一瞬间挡住穿透的双击 */
 .modal{
+  position:relative;                                   /* 聚光灯光晕以此为定位基准，不要给弹层加 spotlight */
   background:linear-gradient(180deg,#1a2144,#12173a);
   border:1px solid var(--line-2); border-radius:20px;
-  max-width:660px; width:100%; max-height:92vh; overflow:auto; padding:24px;
+  max-width:660px; width:100%; max-height:92vh; overflow-y:auto; overflow-x:hidden; padding:24px;   /* 聚光灯光晕比弹窗宽，横向必须裁掉 */
   text-align:center; box-shadow:0 24px 70px rgba(0,0,0,.7), inset 0 1px 0 rgba(232,197,106,.2);
   animation:modalIn .35s cubic-bezier(.2,.9,.3,1.2);
 }
@@ -394,7 +397,6 @@ button.ghost:hover{color:var(--gold); filter:none;}
 .mic-wrap .lbl{font-size:13px; color:var(--muted);}
 
 /* ---------- 选牌放大 ---------- */
-.spotlight{position:relative;}
 .spotlight::before{
   content:''; position:absolute; left:50%; top:40%; width:380px; height:380px; transform:translate(-50%,-50%);
   background:radial-gradient(circle, rgba(232,197,106,.22), transparent 65%); pointer-events:none;
@@ -459,7 +461,7 @@ button.ghost:hover{color:var(--gold); filter:none;}
 .prologue-step{font-size:15.5px; line-height:2; text-align:left; color:#d6d2e8;}
 .prologue-step b{color:var(--gold-hi);}
 .deck-list{display:flex; flex-wrap:wrap; gap:12px; justify-content:center; max-height:56vh; overflow:auto; padding:6px;}
-.deck-list .card{width:118px; min-height:166px; --r:0deg; --y:0px;}
+.deck-list .card{width:118px; min-height:132px; --r:0deg; --y:0px; cursor:pointer;}
 .deck-list .card .art{width:60px; height:60px; line-height:60px; font-size:36px;}
 
 .toast{
@@ -474,8 +476,8 @@ button.ghost:hover{color:var(--gold); filter:none;}
 /* ---------- 响应式 ---------- */
 @media (max-width:560px){
   #app{padding:10px 8px 24px;}
-  .card{width:106px; min-height:158px;} .card .art{width:56px; height:56px; line-height:56px; font-size:34px; margin:12px 0 4px;}
-  .hand{gap:0; min-height:172px;} .hand .card{margin:0 -10px;}
+  .card{width:106px; min-height:128px;} .card.with-art{min-height:158px;} .card .art{width:56px; height:56px; font-size:34px; margin:12px 0 4px;}
+  .hand{gap:0; min-height:140px;} .hand .card{margin:0 -10px;}
   .papyrus{height:min(720px, calc(100vh - 116px)); height:min(720px, calc(100dvh - 116px));}
   .papy-head{padding:12px 74px 4px 16px;}
   .papy-title{font-size:26px;} .papy-sub{font-size:14px;}
@@ -1066,13 +1068,13 @@ function enterNode(id){
 
 /* ---------- 出题：句子（或单词图卡）+ 提示图 + 三个中文选项 ----------
    答错的选项会消失。答错立刻记入生词本，答对算一次复习（连对 2 次掌握）。 */
-function mountQuestion(el, q, { title = '🗼 塔的低语 · 识句', prompt, hint = true, onRight, onWrong } = {}){
+function mountQuestion(el, q, { title = '🗼 塔的低语 · 识句', prompt, hint = true, showWord = true, onRight, onWrong } = {}){
   const w = q.w, read = q.s || w;
   const opts = shuffle([w, ...shuffle(Object.keys(WORDS).filter(x => x !== w)).slice(0, 2)]);
   el.innerHTML = `
     ${title ? `<h2 id="q-head">${title}</h2>` : ''}
     ${q.s ? `<div class="sentence-card">…${q.s.replace(new RegExp(`\\b${w}\\b`, 'i'), x => `<span class="hl">${x}</span>`)}…</div>`
-          : `<div class="sentence-card wordcard"><span class="hl">${w}</span></div>`}
+          : showWord ? `<div class="sentence-card wordcard"><span class="hl">${w}</span></div>` : ''}
     <div><button class="ghost" onclick="speak('${read.replace(/'/g, "\\'")}')">🔊 再听一遍</button></div>
     ${hint ? `<div class="hint-medal">${q.img}</div>` : ''}
     <div class="q-title">${prompt || (q.s ? '高亮的词是什么意思？' : '这个单词是什么意思？')}</div>
@@ -1473,10 +1475,11 @@ function openCardReward(){
 function skipReward(){ document.getElementById('reward')?.remove(); backToMap(); }
 function pickReward(key){
   const d = CARDS[key], w = key.toLowerCase();
-  const ov = document.createElement('div'); ov.className='overlay card-zoom spotlight'; ov.id='cardquiz';
-  ov.innerHTML = `<div class="modal">
+  // 注意：弹层本身只能带 overlay 类。spotlight 会改变定位方式，只能加在里面的 modal 上
+  const ov = document.createElement('div'); ov.className='overlay'; ov.id='cardquiz';
+  ov.innerHTML = `<div class="modal card-zoom spotlight">
     <h2>📖 认出它，带走它</h2>
-    <div class="card ${d.type}" style="margin:10px auto 4px">
+    <div class="card ${d.type}" style="margin:30px auto 22px">
       <div class="cost">${d.cost}</div><div class="art">${d.emoji}</div>
       <div class="cname">${d.en.replace(new RegExp(key,'i'), m=>`<span class="hl">${m}</span>`)} <span class="spk" onclick="speak('${d.en}')">🔊</span></div>
       <div class="cdesc">${d.zh} · 效果：${d.desc.replace(/\{v\}/g,d.v)}</div>
@@ -1487,8 +1490,9 @@ function pickReward(key){
   document.body.appendChild(ov);
   // 正确选项是单词的本义（如 Tree = 树），不是卡牌的招式名
   mountQuestion(ov.querySelector('#q-body'), { w, s:null, img:d.emoji }, {
+    title: '',
     prompt: `卡名 <b>${d.en}</b> 里的单词，是什么意思？`,
-    hint: false,
+    hint: false, showWord: false,          // 卡面上已经写着单词，不再重复显示
     onRight: () => setTimeout(() => {
       ov.remove();
       document.getElementById('reward')?.remove();
