@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>巴别塔 Babel Tower · 第一版 Demo</title>
+<style>
+  :root{
+    --paper:#faf6ee; --ink:#3a3f52; --soft:#6b7186; --line:#e5decf;
+    --green:#7aa874; --green-d:#5d8a58; --red:#d76a5e; --gold:#d9a441;
+    --blue:#7b9bc4; --card:#fffdf7; --accent:#8a6fb8;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; min-height:100vh; color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    background:
+      radial-gradient(1200px 600px at 15% 0%, #fdf9f0 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 100%, #eef3e6 0%, transparent 55%),
+      var(--paper);
+  }
+  #app{max-width:860px; margin:0 auto; padding:16px 14px 40px;}
+  h1,h2,h3{margin:.2em 0; font-weight:700;}
+  .muted{color:var(--soft);}
+  .tag{display:inline-block; background:#eee8d9; color:#7a7057; border-radius:10px; padding:2px 10px; font-size:12px; margin-right:6px;}
+  button{
+    font-family:inherit; font-size:15px; color:var(--ink); cursor:pointer;
+    background:var(--card); border:1.5px solid var(--line); border-radius:12px;
+    padding:10px 18px; transition:transform .08s, box-shadow .12s, filter .12s;
+  }
+  button:hover{filter:brightness(1.03); box-shadow:0 3px 10px rgba(90,80,50,.12);}
+  button:active{transform:scale(.97);}
+  button.primary{background:linear-gradient(180deg,#86b37f,var(--green-d)); color:#fff; border-color:#5d8a58; font-weight:700;}
+  button.danger{background:linear-gradient(180deg,#e2857a,var(--red)); color:#fff; border-color:#c05a4f; font-weight:700;}
+  button:disabled{opacity:.45; cursor:not-allowed; filter:grayscale(.4);}
+  .panel{background:var(--card); border:1.5px solid var(--line); border-radius:16px; padding:14px; box-shadow:0 4px 14px rgba(90,80,50,.07);}
+  /* HUD */
+  .hud{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;}
+  .hud .chip{background:var(--card); border:1.5px solid var(--line); border-radius:12px; padding:6px 12px; font-size:14px; display:flex; gap:6px; align-items:center;}
+  .hud .spacer{flex:1;}
+  /* 标题页 */
+  .title-page{text-align:center; padding-top:6vh;}
+  .title-tower{font-size:64px; line-height:1;}
+  .title-sub{letter-spacing:.35em; color:var(--soft); font-size:13px; margin-top:6px;}
+  /* 地图 */
+  .map-wrap{display:flex; flex-direction:column-reverse; gap:14px; align-items:center; padding:10px 0 30px;}
+  .map-row{display:flex; gap:60px; justify-content:center; min-height:66px;}
+  .node{
+    width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:28px; background:var(--card); border:2px solid var(--line); position:relative; user-select:none;
+    transition:transform .1s, box-shadow .15s;
+  }
+  .node .nlabel{position:absolute; bottom:-20px; font-size:11px; color:var(--soft); white-space:nowrap;}
+  .node.reachable{border-color:var(--green-d); box-shadow:0 0 0 4px rgba(122,168,116,.18); cursor:pointer; animation:pulse 1.6s infinite;}
+  .node.reachable:hover{transform:scale(1.12);}
+  .node.done{opacity:.32; filter:grayscale(.8);}
+  .node.current{border-color:var(--gold); box-shadow:0 0 0 4px rgba(217,164,65,.25);}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(122,168,116,.14);}50%{box-shadow:0 0 0 9px rgba(122,168,116,.26);}}
+  /* 卡牌 */
+  .card{
+    width:128px; min-height:172px; border-radius:14px; background:var(--card);
+    border:2px solid var(--line); padding:8px; display:flex; flex-direction:column; align-items:center;
+    position:relative; transition:transform .1s, box-shadow .15s; user-select:none;
+  }
+  .card.atk{border-top:6px solid #e2907f;} .card.def{border-top:6px solid #7b9bc4;} .card.skl{border-top:6px solid #9bb07f;}
+  .card .cost{position:absolute; top:-10px; left:-10px; width:30px; height:30px; border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, #ffe9b0, var(--gold)); color:#5a431a; font-weight:800;
+    display:flex; align-items:center; justify-content:center; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.15);}
+  .card .art{font-size:44px; margin:14px 0 4px;}
+  .card .cname{font-weight:800; font-size:16px; display:flex; align-items:center; gap:4px;}
+  .card .cname .spk{font-size:12px; cursor:pointer; opacity:.75;}
+  .card .cname .spk:hover{opacity:1;}
+  .card .cdesc{font-size:12px; color:var(--soft); text-align:center; margin-top:auto; line-height:1.45;}
+  .card.playable{cursor:pointer;} .card.playable:hover{transform:translateY(-8px); box-shadow:0 8px 18px rgba(90,80,50,.18);}
+  .card.too-expensive{filter:grayscale(.5) brightness(.96); opacity:.75;}
+  .card.selected{outline:3px solid var(--green-d); transform:translateY(-10px);}
+  .card.upgraded{border-color:var(--gold); box-shadow:0 3px 12px rgba(217,164,65,.25);}
+  .hand{display:flex; gap:12px; justify-content:center; flex-wrap:wrap; min-height:180px; padding-top:12px;}
+  /* 战斗 */
+  .battle-top{display:flex; justify-content:space-between; gap:12px; align-items:stretch; margin-bottom:8px;}
+  .fighter{flex:1; text-align:center; padding:10px; border-radius:14px; background:rgba(255,253,247,.7); border:1.5px dashed var(--line);}
+  .fighter .avatar{font-size:52px; line-height:1;}
+  .fighter .fname{font-weight:700; font-size:15px; margin-top:2px;}
+  .hpbar{height:12px; background:#e8e2d2; border-radius:8px; overflow:hidden; margin:6px auto 2px; width:82%;}
+  .hpbar i{display:block; height:100%; background:linear-gradient(90deg,#e2857a,#d76a5e); border-radius:8px; transition:width .3s;}
+  .hpbar.ene i{background:linear-gradient(90deg,#b48ad6,#8a6fb8);}
+  .hpnum{font-size:12px; color:var(--soft);}
+  .intent{font-size:13px; min-height:20px; color:#a5544a; font-weight:700;}
+  .buffs{font-size:12px; color:var(--accent); min-height:16px;}
+  .battle-mid{display:flex; align-items:center; justify-content:center; gap:14px; margin:6px 0 10px; flex-wrap:wrap;}
+  .res-chip{background:var(--card); border:1.5px solid var(--line); border-radius:12px; padding:5px 12px; font-size:14px;}
+  .pile{font-size:12px; color:var(--soft); text-align:center; margin-top:6px;}
+  /* 弹层 */
+  .overlay{position:fixed; inset:0; background:rgba(48,44,60,.55); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px;}
+  .modal{background:var(--paper); border-radius:18px; max-width:640px; width:100%; max-height:92vh; overflow:auto; padding:22px; box-shadow:0 18px 50px rgba(0,0,0,.3); text-align:center;}
+  .bigword{font-size:24px; font-weight:800; margin:8px 0;}
+  .sentence{font-size:21px; line-height:1.6; margin:10px 0;}
+  .hl{background:linear-gradient(transparent 55%, #ffe08a 55%); padding:0 3px; border-radius:4px; font-weight:800;}
+  .hint-img{font-size:64px; margin:6px 0;}
+  .opts{display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin:12px 0;}
+  .opt{min-width:110px; padding:12px 20px; font-size:17px;}
+  .opt.right{background:#e7f2e2; border-color:var(--green-d);}
+  .opt.dead{opacity:.25; text-decoration:line-through; pointer-events:none;}
+  .quiz-said{font-size:13px; color:var(--soft); min-height:18px; margin-top:6px;}
+  /* 塔之语 */
+  .dark-veil{position:fixed; inset:0; background:rgba(20,18,30,.82); z-index:60; display:flex; align-items:center; justify-content:center; padding:16px;}
+  .mic-btn{font-size:18px; padding:14px 26px; border-radius:16px;}
+  .mic-btn.listening{background:#e2857a; color:#fff; border-color:#c05a4f; animation:pulse 1.2s infinite;}
+  /* 选牌放大 */
+  .card-zoom .card{transform:scale(1.25); margin:14px 0; width:150px;}
+  /* 结算 */
+  .word-chips{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:12px 0;}
+  .word-chip{background:#eef4ea; border:1.5px solid #cfe0c8; border-radius:12px; padding:6px 12px; font-size:14px;}
+  .toast{position:fixed; left:50%; top:12%; transform:translateX(-50%); background:rgba(58,63,82,.92); color:#fff;
+    padding:10px 20px; border-radius:14px; z-index:99; font-size:15px; pointer-events:none; transition:opacity .4s;}
+  .float-dmg{position:absolute; font-weight:900; font-size:26px; color:var(--red); animation:floatUp 1s forwards; pointer-events:none; z-index:40;}
+  .float-dmg.block{color:var(--blue);} .float-dmg.heal{color:var(--green);} .float-dmg.buff{color:var(--accent);}
+  @keyframes floatUp{0%{opacity:1; translate:0 0;}100%{opacity:0; translate:0 -46px;}}
+  .shake{animation:shake .3s;} @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+  .divider{height:1.5px; background:var(--line); margin:14px 0; border:0;}
+  .row-center{display:flex; gap:12px; justify-content:center; flex-wrap:wrap;}
+  .prologue-step{font-size:16px; line-height:1.9; text-align:left;}
+  .deck-list{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; max-height:56vh; overflow:auto; padding:4px;}
+  .deck-list .card{width:116px; min-height:158px;}
+  .footer-note{text-align:center; color:var(--soft); font-size:12px; margin-top:26px;}
+  @media (max-width:560px){
+    .card{width:104px; min-height:146px;} .card .art{font-size:34px;}
+    .hand{gap:8px;} .map-row{gap:34px;}
+    .modal{padding:16px;} .sentence{font-size:18px;}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =========================================================
+   巴别塔 Babel Tower · 第一版 Demo（MVP 垂直切片）
+   依据《Babel Tower-项目文档 v0.4》：1 角色（生物学家）+ 序章 + 1 层地图
+   （敌人/精英/宝箱/休息/Boss）+ 战斗核心循环 + 机制一识句 + 机制二塔之语
+   + 机制三选牌学习；零基础 L0/L1 词库；纯前端单文件。
+   ========================================================= */
+
+/* ---------- 词库（生物学家领域 · L1 基础单词） ---------- */
+const WORDS = {
+  cat:['猫','🐈'], dog:['狗','🐕'], bird:['鸟','🐦'], fish:['鱼','🐟'],
+  tree:['树','🌳'], flower:['花','🌸'], fox:['狐','🦊'], bear:['熊','🐻'],
+  bee:['蜂','🐝'], frog:['蛙','🐸'], owl:['猫头鹰','🦉'], ant:['蚁','🐜'],
+  wolf:['狼','🐺'], lion:['狮','🦁'], rabbit:['兔','🐇'], snake:['蛇','🐍'],
+  deer:['鹿','🦌'], duck:['鸭','🦆'], whale:['鲸','🐳'], mouse:['鼠','🐭'],
+  leaf:['叶','🍃'], seed:['种子','🌱'], grass:['草','🌿'], mushroom:['蘑菇','🍄'],
+};
+const wordZh = w => (WORDS[w] ? WORDS[w][0] : (RELICS[w] ? RELICS[w].zh : w));
+const wordEmoji = w => (WORDS[w] ? WORDS[w][1] : (RELICS[w] ? RELICS[w].emoji : '📘'));
+/* 注意：RELICS 声明在下方，此处的兜底在调用时才求值，无需提前引用 */
+
+/* ---------- 识句题库（按节点分池，v1.1：各节点文本相互独立） ---------- */
+const SENT_POOLS = {
+  enemy:[
+    {s:'The cat sleeps in the sun.', w:'cat', img:'🐈'},
+    {s:'A dog runs to the tree.', w:'dog', img:'🐕'},
+    {s:'The bird sings in the tree.', w:'bird', img:'🐦'},
+    {s:'A frog sits on a leaf.', w:'frog', img:'🐸'},
+    {s:'The bee flies to the flower.', w:'bee', img:'🐝'},
+    {s:'A fish swims in the river.', w:'fish', img:'🐟'},
+  ],
+  elite:[
+    {s:'The bear is big and strong.', w:'bear', img:'🐻'},
+    {s:'A wolf howls at the moon.', w:'wolf', img:'🐺'},
+    {s:'The snake moves without legs.', w:'snake', img:'🐍'},
+  ],
+  boss:[
+    {s:'The lion is the king of beasts.', w:'lion', img:'🦁'},
+    {s:'The whale is the biggest animal.', w:'whale', img:'🐳'},
+  ],
+  chest:[
+    {s:'Open the box and find the seed.', w:'seed', img:'🌱'},
+    {s:'The chest hides a red flower.', w:'flower', img:'🌸'},
+  ],
+  rest:[
+    {s:'Rest under the big tree.', w:'tree', img:'🌳'},
+    {s:'The grass is soft and green.', w:'grass', img:'🌿'},
+  ],
+};
+
+/* ---------- 卡牌（名称即领域词表） ---------- */
+/* type: atk 攻击 / def 防御 / skl 技能 ; up 为升级后数值 */
+const CARDS = {
+  Cat:  {en:'Cat', zh:'猫爪', emoji:'🐈', type:'atk', cost:1, desc:'造成 {v} 点伤害', v:6, up:9},
+  Dog:  {en:'Dog', zh:'犬守', emoji:'🐕', type:'def', cost:1, desc:'获得 {v} 点护盾', v:5, up:8},
+  Bee:  {en:'Bee', zh:'蜂刺', emoji:'🐝', type:'atk', cost:0, desc:'造成 {v} 点伤害', v:3, up:5},
+  Owl:  {en:'Owl', zh:'智枭', emoji:'🦉', type:'skl', cost:1, desc:'抽 {v} 张牌', v:2, up:3},
+  Leaf: {en:'Leaf', zh:'叶盾', emoji:'🍃', type:'def', cost:1, desc:'获得 {v} 点护盾', v:4, up:6},
+  Wolf: {en:'Wolf', zh:'狼群', emoji:'🐺', type:'atk', cost:1, desc:'造成 {v}×2 点伤害（2 次）', v:4, up:6, hits:2},
+  Lion: {en:'Lion', zh:'狮吼', emoji:'🦁', type:'atk', cost:2, desc:'造成 {v} 点伤害', v:12, up:16},
+  Fox:  {en:'Fox', zh:'狡狐', emoji:'🦊', type:'skl', cost:1, desc:'抽 {v} 张牌', v:2, up:3},
+  Bear: {en:'Bear', zh:'巨掌', emoji:'🐻', type:'atk', cost:2, desc:'造成 {v} 点伤害，获得 {v} 点护盾', v:8, up:11},
+  Flower:{en:'Flower', zh:'绽放', emoji:'🌸', type:'skl', cost:1, desc:'回复 {v} 点生命', v:4, up:6},
+  Tree: {en:'Tree', zh:'根须', emoji:'🌳', type:'def', cost:2, desc:'获得 {v} 点护盾', v:12, up:16},
+  Bird: {en:'Bird', zh:'轻羽', emoji:'🐦', type:'def', cost:0, desc:'获得 {v} 点护盾', v:3, up:5},
+  Rabbit:{en:'Rabbit', zh:'疾跳', emoji:'🐇', type:'atk', cost:0, desc:'造成 {v} 点伤害', v:4, up:6},
+  Ant:  {en:'Ant', zh:'蚁力', emoji:'🐜', type:'skl', cost:1, desc:'本场战斗力量 +{v}（攻击牌都增强）', v:1, up:2},
+  Whale:{en:'Whale', zh:'鲸浪', emoji:'🐳', type:'atk', cost:2, desc:'造成 {v} 点伤害', v:9, up:12},
+  Deer: {en:'Deer', zh:'鹿鸣', emoji:'🦌', type:'skl', cost:1, desc:'回复 {v} 点生命，获得 {v} 点护盾', v:3, up:4},
+};
+const REWARD_POOL = ['Wolf','Lion','Fox','Bear','Flower','Tree','Bird','Rabbit','Ant','Whale','Deer'];
+const CARD_POOL = ['Wolf','Lion','Fox','Bear','Flower','Tree','Bird','Rabbit','Ant','Whale','Deer'];
+const START_DECK = ['Cat','Cat','Cat','Dog','Dog','Dog','Bee','Bee','Owl','Leaf'];
+
+/* ---------- 遗物 ---------- */
+const RELICS = {
+  Feather:{emoji:'🪶', en:'Feather', zh:'轻羽', desc:'每回合第一张攻击牌伤害 +2'},
+  Honey:  {emoji:'🍯', en:'Honey', zh:'蜜糖', desc:'休息时额外回复 5 点生命'},
+  Herb:   {emoji:'🌿', en:'Herb', zh:'草药', desc:'每场战斗开始时获得 4 点护盾'},
+};
+
+/* ---------- 怪物（生物学家领域） ---------- */
+/* pattern: [ {a:攻击值} | {d:护盾} | {b:自增力量} ] 循环执行 */
+const MONSTERS = {
+  rat:  {name:'鼠贼 Rat', emoji:'🐀', hp:14, pattern:[{a:6},{a:4}], tier:'enemy'},
+  frog: {name:'蛙卫 Frog', emoji:'🐸', hp:18, pattern:[{a:5},{d:4},{a:6}], tier:'enemy'},
+  moth: {name:'蛾法师 Moth', emoji:'🦋', hp:12, pattern:[{b:2},{a:5},{a:5}], tier:'enemy'},
+  bear: {name:'熊伯 Bear', emoji:'🐻', hp:46, pattern:[{a:9},{d:6},{a:13}], tier:'elite', gold:20},
+  serpent:{name:'塔灵巨蛇 Serpent', emoji:'🐉', hp:70, pattern:[{a:8},{a:8},{d:8},{a:15}], tier:'boss', gold:50},
+};
+const ENEMY_POOL = ['rat','frog','moth'];
+
+/* ---------- 地图（1 层，固定布局，五类节点） ---------- */
+const MAP_NODES = [
+  {id:'start', type:'start', row:0, emoji:'🚩', label:'起点'},
+  {id:'e1', type:'enemy', row:1, emoji:'🐀', label:'敌人'},
+  {id:'e2', type:'enemy', row:1, emoji:'🐸', label:'敌人'},
+  {id:'c1', type:'chest', row:2, emoji:'🎁', label:'宝箱'},
+  {id:'e3', type:'enemy', row:2, emoji:'🦋', label:'敌人'},
+  {id:'r1', type:'rest', row:3, emoji:'🔥', label:'休息'},
+  {id:'e4', type:'enemy', row:3, emoji:'🐺', label:'敌人'},
+  {id:'el1', type:'elite', row:4, emoji:'🐻', label:'精英'},
+  {id:'boss', type:'boss', row:5, emoji:'🐉', label:'关底'},
+];
+const MAP_EDGES = {
+  start:['e1','e2'], e1:['c1','e3'], e2:['e3'],
+  c1:['r1'], e3:['r1','e4'], r1:['el1'], e4:['el1'], el1:['boss'],
+};
+
+/* ---------- 序章（教学） ---------- */
+const PROLOGUE = [
+  {t:'🗿 巴别塔的传说', d:'很久以前，人们说着相同的语言，合力建起一座高塔。塔尖传来的消息突然断绝——人们从此听不懂彼此的言语，高塔沦为神话。<br>数千年后，<b>你</b>捡到了一本描绘这座塔的书，回到塔底，一探究竟。'},
+  {t:'🗺️ 在地图上前进', d:'点击<b>发亮的节点</b>前进。每条路都不同：敌人 🐀、宝箱 🎁、休息 🔥、精英 🐻，最后是关底巨蛇 🐉。'},
+  {t:'⚔️ 战斗：像杀戮尖塔一样', d:'每回合 <b>3 点能量</b>，抽 5 张牌。点击卡牌打出（攻击/防御/技能），注意敌人头上的<b>意图</b>，随时点「结束回合」。卡牌效果全用<b>图标 + 中文</b>表达，零基础也能玩。'},
+  {t:'📖 学英语：塔的三种低语', d:'① <b>识句</b>：进入节点时塔会展示英语句子——答对有奖励，答错无惩罚（错误选项会消失）。<br>② <b>塔之语</b>：识句后可跟读句子，开口就有奖励！<br>③ <b>选牌学习</b>：拿卡时认一认卡上的单词。'},
+];
+
+/* =========================================================
+   游戏状态
+   ========================================================= */
+const S = {
+  screen:'title',          // title / map / battle / rest / chest / end
+  maxHp:60, hp:60, gold:0,
+  deck:[],                 // [{key, up:boolean, id}]
+  relics:[],
+  current:'start', visited:['start'],
+  learned:new Set(),       // 本局学到的词
+  quizStats:{ok:0, bad:0},
+  battlesWon:0,
+  // 战斗
+  B:null,
+  // 序章
+  prologueSeen:false, prologueStep:0,
+};
+let uid = 0;
+const newCard = (key, up=false) => ({key, up, id:++uid});
+const shuffle = a => {a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]];} return a;};
+const pick = a => a[Math.random()*a.length|0];
+const $app = document.getElementById('app');
+
+/* ---------- TTS / 语音识别 ---------- */
+let voice = null;
+function initVoice(){
+  try{
+    const vs = speechSynthesis.getVoices();
+    voice = vs.find(v=>/en[-_]US/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || null;
+  }catch(e){}
+}
+if('speechSynthesis' in window){ initVoice(); speechSynthesis.onvoiceschanged = initVoice; }
+function speak(text){
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang='en-US'; if(voice) u.voice=voice; u.rate=.85;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  const t = document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t); setTimeout(()=>{t.style.opacity='0'; setTimeout(()=>t.remove(),450);},1600);
+}
+
+/* =========================================================
+   渲染
+   ========================================================= */
+function render(){
+  if(S.screen==='title') return renderTitle();
+  if(S.screen==='map') return renderMap();
+  if(S.screen==='battle') return renderBattle();
+  if(S.screen==='rest') return renderRest();
+  if(S.screen==='chest') return renderChest();
+  if(S.screen==='end') return renderEnd();
+}
+function hud(){
+  return `<div class="hud">
+    <div class="chip">❤️ ${S.hp}/${S.maxHp}</div>
+    <div class="chip">🪙 ${S.gold}</div>
+    <div class="chip">🂠 牌组 ${S.deck.length}</div>
+    <div class="chip" style="cursor:pointer" onclick="showDeck()">👀 看牌组</div>
+    ${S.relics.map(r=>`<div class="chip" title="${RELICS[r].en}: ${RELICS[r].desc}">${RELICS[r].emoji} ${RELICS[r].zh}</div>`).join('')}
+    <div class="spacer"></div>
+    <div class="chip">📖 已学 ${S.learned.size} 词</div>
+  </div>`;
+}
+function learn(word){ S.learned.add(word); }
+
+/* ---------- 标题页 ---------- */
+function renderTitle(){
+  $app.innerHTML = `
+  <div class="title-page">
+    <div class="title-tower">🗼🦁🐍🌳</div>
+    <h1>巴别塔 · Babel Tower</h1>
+    <div class="title-sub">A ROGUELIKE ENGLISH TOWER</div>
+    <p class="muted" style="margin-top:18px">一款杀戮尖塔式卡牌爬塔 · 英语零起点学习游戏</p>
+    <p style="margin:6px 0 22px"><span class="tag">第一版 Demo</span><span class="tag">角色：生物学家 🌼</span><span class="tag">约 8 分钟一局</span></p>
+    <button class="primary" style="font-size:18px; padding:14px 40px" onclick="startRun()">开始爬塔 ▶</button>
+    <p class="footer-note">师生共创项目 · 依据《Babel Tower-项目文档 v0.4》MVP 垂直切片制作</p>
+  </div>`;
+}
+function startRun(){
+  S.maxHp=60; S.hp=60; S.gold=0; S.deck=START_DECK.map(k=>newCard(k));
+  S.relics=[]; S.current='start'; S.visited=['start'];
+  S.learned=new Set(); S.quizStats={ok:0,bad:0}; S.battlesWon=0; S.B=null;
+  S.screen='map'; render();
+  if(!S.prologueSeen) showPrologue();
+}
+
+/* ---------- 序章 ---------- */
+function showPrologue(){
+  S.prologueStep=0; renderPrologue();
+}
+function renderPrologue(){
+  const p = PROLOGUE[S.prologueStep];
+  const last = S.prologueStep===PROLOGUE.length-1;
+  const ov = document.createElement('div'); ov.className='overlay'; ov.id='prologue';
+  ov.innerHTML = `<div class="modal">
+    <h2>${p.t}</h2><hr class="divider">
+    <div class="prologue-step">${p.d}</div><hr class="divider">
+    <button class="primary" onclick="prologueNext()">${last?'开始冒险 ▶':'下一步 →'}</button>
+    <span style="display:inline-block; width:10px"></span>
+    <button onclick="document.getElementById('prologue').remove(); S.prologueSeen=true">跳过教学</button>
+    <div class="muted" style="margin-top:10px; font-size:12px">${S.prologueStep+1} / ${PROLOGUE.length}</div>
+  </div>`;
+  document.body.appendChild(ov);
+}
+function prologueNext(){
+  S.prologueSeen=true;
+  document.getElementById('prologue')?.remove();
+  S.prologueStep++;
+  if(S.prologueStep < PROLOGUE.length) renderPrologue();
+}
+
+/* ---------- 地图 ---------- */
+const NODE_TYPE_LABEL = {enemy:'普通战斗', elite:'精英战斗', chest:'宝箱', rest:'休息', boss:'关底 Boss'};
+function renderMap(){
+  const rows = {};
+  MAP_NODES.forEach(n=>{ (rows[n.row] = rows[n.row]||[]).push(n); });
+  const reach = MAP_EDGES[S.current]||[];
+  const mapHtml = Object.keys(rows).sort().map(r=>`
+    <div class="map-row">${rows[r].map(n=>{
+      const done = S.visited.includes(n.id) && n.id!==S.current;
+      const can = reach.includes(n.id);
+      return `<div class="node ${done?'done':''} ${can?'reachable':''} ${n.id===S.current?'current':''}"
+        ${can?`onclick="enterNode('${n.id}')"`:''} title="${NODE_TYPE_LABEL[n.type]||''}">
+        <span>${done?'✅':n.emoji}</span><span class="nlabel">${n.label}</span></div>`;
+    }).join('')}</div>`).join('');
+  $app.innerHTML = `${hud()}
+    <div class="panel">
+      <h2 style="text-align:center">🗺️ 巴别塔 · 第一层 <span class="muted" style="font-size:13px">字母与单词之地</span></h2>
+      <p class="muted" style="text-align:center; font-size:13px">点击发光的节点前进 —— 目标：击败塔顶的塔灵巨蛇 🐉</p>
+      <div class="map-wrap">${mapHtml}</div>
+    </div>`;
+}
+function enterNode(id){
+  const node = MAP_NODES.find(n=>n.id===id);
+  S.current = id;
+  if(!S.visited.includes(id)) S.visited.push(id);
+  if(node.type==='enemy'||node.type==='elite'||node.type==='boss') return startWordQuiz(node.type, ok=>startBattle(node.type, ok));
+  if(node.type==='chest'){
+    if(Math.random()<0.6) return startWordQuiz('chest', ok=>openChest(ok), ()=>openChest(false));
+    return openChest(false);
+  }
+  if(node.type==='rest'){
+    S._restQuizOk=false;
+    if(Math.random()<0.6) return startWordQuiz('rest', ok=>{S._restQuizOk=ok; S.screen='rest'; render();}, ()=>{S._restQuizOk=false; S.screen='rest'; render();});
+    S.screen='rest';
+  }
+  render();
+}
+
+/* ---------- 机制一：识句 ---------- */
+/* onDone(quizCorrect): quizCorrect 为是否答对 */
+function startWordQuiz(poolName, onDone, onSkip){
+  const pool = SENT_POOLS[poolName];
+  const q = pick(pool);
+  const wrongPool = shuffle(Object.keys(WORDS).filter(w=>w!==q.w)).slice(0,2);
+  const opts = shuffle([q.w, ...wrongPool]).map(w=>({w, zh:wordZh(w)}));
+  let eliminated = 0;
+  const ov = document.createElement('div'); ov.className='overlay';
+  S._lastQuiz = q;   // 供塔之语复用同一句话
+  ov.innerHTML = `<div class="modal">
+    <div class="muted" style="letter-spacing:.2em; font-size:12px">THE TOWER SHOWS UNFAMILIAR WORDS......</div>
+    <h2>🗼 塔的低语 · 识句</h2>
+    <div class="sentence">…${q.s.replace(new RegExp(`\\b${q.w}\\b`,'i'), m=>`<span class="hl">${m}</span>`)}…</div>
+    <div><button style="border:none; background:none; font-size:20px" title="再听一遍" onclick="speak('${q.s.replace(/'/g,"\\'")}')">🔊 再听一遍</button>
+    <span class="muted" style="font-size:12px">（塔已朗读一次，点击可反复听）</span></div>
+    <div class="hint-img">${q.img}</div>
+    <p class="muted" style="font-size:14px">高亮的词是什么意思？</p>
+    <div class="opts">${opts.map(o=>`<button class="opt" data-w="${o.w}">${o.zh}</button>`).join('')}</div>
+    <div class="quiz-said" id="quiz-said"></div>
+    <button class="muted" style="border:none; background:none; color:var(--soft); text-decoration:underline" onclick="window.__quizSkip()">跳过（无惩罚，直接继续）</button>
+  </div>`;
+  document.body.appendChild(ov);
+  speak(q.s);
+  const done = ok => {
+    ov.remove();
+    if(ok){ S.quizStats.ok++; learn(q.w); toast('🗼 塔很满意……奖励已注入！'); }
+    else S.quizStats.bad++;
+    onDone && onDone(ok);
+  };
+  window.__quizSkip = () => { S.quizStats.bad++; ov.remove(); onSkip ? onSkip() : (onDone&&onDone(false)); };
+  ov.querySelectorAll('.opt').forEach(btn=>{
+    btn.onclick = () => {
+      if(btn.dataset.w===q.w){
+        btn.classList.add('right');
+        document.getElementById('quiz-said').textContent = `${q.w} = ${wordZh(q.w)} ✓`;
+        speak(q.w);
+        setTimeout(()=>done(true), 900);
+      }else{
+        // 错误选项消失（无惩罚），体现"错误选项会消失"机制
+        btn.classList.add('dead'); eliminated++;
+        const said = document.getElementById('quiz-said');
+        said.textContent = `塔轻轻摇了摇头……再想想（已排除 ${eliminated} 个）`;
+        speak('try again');
+      }
+    };
+  });
+}
+
+/* ---------- 战斗 ---------- */
+function makeEnemy(tier){
+  const key = tier==='boss' ? 'serpent' : tier==='elite' ? 'bear' : pick(ENEMY_POOL);
+  const m = MONSTERS[key];
+  return {key, ...m, hp:m.hp, hpMax:m.hp, block:0, str:0, idx:0};
+}
+function startBattle(tier, quizOk=false){
+  const draw = shuffle(S.deck);
+  S.B = {
+    tier, enemy: makeEnemy(tier),
+    draw, hand:[], discard:[],
+    energy:3, block:0, str:0,
+    turn:1, atkBonus: quizOk?2:0,   // 识句答对的战斗增益
+    taylorOk: quizOk, taylorUsed:false,   // 识句答对才可用塔之语
+    firstAtkUsed:false, ended:false,
+    tips: !S._battleTipShown,
+  };
+  S._battleTipShown = true;
+  S.screen='battle';
+  // 遗物：草药
+  if(S.relics.includes('Herb')) S.B.block += 4;
+  for(let i=0;i<5;i++) drawCard();
+  render();
+  if(quizOk) toast('⚔️ 塔之祝福：本场战斗攻击 +2');
+}
+function drawCard(){
+  if(!S.B.draw.length){ S.B.draw = shuffle(S.B.discard); S.B.discard=[]; }
+  if(S.B.draw.length) S.B.hand.push(S.B.draw.pop());
+}
+function cardVals(c){
+  const d = CARDS[c.key]; const v = c.up ? d.up : d.v;
+  return {...d, v};
+}
+function cardName(c){ const d=CARDS[c.key]; return c.up ? d.en+'+ ' : d.en+' '; }
+
+function renderBattle(){
+  const B = S.B, e = B.enemy;
+  const intent = e.pattern[e.idx % e.pattern.length];
+  const intentTxt = 'a' in intent ? `⚔️ 攻击 ${intent.a + e.str}` : 'd' in intent ? `🛡️ 防御 ${intent.d}` : `⬆️ 力量 +${intent.b}`;
+  const hand = B.hand.map(c=>{
+    const d = cardVals(c);
+    const playable = B.energy >= d.cost && !B.ended;
+    return `<div class="card ${d.type} ${playable?'playable':''} ${B.energy<d.cost?'too-expensive':''} ${c.up?'upgraded':''}"
+        onclick="playCard(${c.id})" data-cid="${c.id}">
+      <div class="cost">${d.cost}</div>
+      <div class="art">${d.emoji}</div>
+      <div class="cname">${cardName(c)}<span class="spk" onclick="event.stopPropagation(); speak('${d.en}')">🔊</span></div>
+      <div class="cdesc">${d.zh} · ${d.type==='atk'?'攻击':d.type==='def'?'防御':'技能'}<br>${d.desc.replace(/\{v\}/g, d.v)}</div>
+    </div>`;
+  }).join('');
+  $app.innerHTML = `${hud()}
+  <div class="panel">
+    <div class="battle-top">
+      <div class="fighter" id="me">
+        <div class="avatar">🧑‍🔬</div>
+        <div class="fname">生物学家（你）</div>
+        <div class="hpbar"><i style="width:${Math.max(0,S.hp/S.maxHp*100)}%"></i></div>
+        <div class="hpnum">❤️ ${Math.max(0,S.hp)} / ${S.maxHp} ${B.block?`🛡️ ${B.block}`:''}</div>
+        <div class="buffs">${B.str?`💪 力量 +${B.str} `:''}${B.atkBonus?`🗼 塔之祝福 +${B.atkBonus}`:''}</div>
+      </div>
+      <div class="fighter" id="foe">
+        <div class="avatar">${e.emoji}</div>
+        <div class="fname">${e.name}</div>
+        <div class="hpbar ene"><i style="width:${Math.max(0,e.hp/e.hpMax*100)}%"></i></div>
+        <div class="hpnum">❤️ ${Math.max(0,e.hp)} / ${e.hpMax} ${e.block?`🛡️ ${e.block}`:''}</div>
+        <div class="intent">意图：${intentTxt}</div>
+        <div class="buffs">${e.str?`💪 力量 +${e.str}`:''}</div>
+      </div>
+    </div>
+    <div class="battle-mid">
+      <div class="res-chip">⚡ 能量 ${B.energy}/3</div>
+      <div class="res-chip">🌀 第 ${B.turn} 回合</div>
+      ${B.taylorOk && !B.taylorUsed && !B.ended ? `<button class="res-chip" style="cursor:pointer; border-color:var(--accent); color:var(--accent); font-weight:700" onclick="openTaylor()">🗼 塔之语（跟读拿奖励）</button>`:''}
+      <button class="primary" ${B.ended?'disabled':''} onclick="endTurn()">结束回合 ⏭</button>
+    </div>
+    ${B.tips?`<p class="muted" style="text-align:center; font-size:13px; margin:2px">💡 点击卡牌打出 · 目标是敌人 · 打不过就多堆 🛡️ 护盾</p>`:''}
+    <div class="hand">${hand}</div>
+    <div class="pile">抽牌堆 ${B.draw.length} · 弃牌堆 ${B.discard.length}</div>
+  </div>`;
+}
+function floatAt(sel, text, cls=''){
+  const host = document.querySelector(sel); if(!host) return;
+  const f = document.createElement('div'); f.className='float-dmg '+cls; f.textContent=text;
+  f.style.left = (30+Math.random()*40)+'%'; f.style.top='30%';
+  host.style.position='relative'; host.appendChild(f);
+  setTimeout(()=>f.remove(),1000);
+}
+function playCard(cid){
+  const B = S.B; if(B.ended) return;
+  const ci = B.hand.findIndex(c=>c.id===cid); if(ci<0) return;
+  const c = B.hand[ci]; const d = cardVals(c);
+  if(B.energy < d.cost){ toast('⚡ 能量不够了'); return; }
+  B.energy -= d.cost;
+  B.hand.splice(ci,1); B.discard.push(c);
+  const isAtk = d.type==='atk';
+  const bonus = B.str + (isAtk?B.atkBonus:0) + (isAtk && S.relics.includes('Feather') && !B.firstAtkUsed ? (B.firstAtkUsed=true,2) : 0);
+  if('hits' in d && d.hits>1){
+    for(let i=0;i<d.hits;i++) dealEnemy(d.v + bonus);
+  }else if(d.type==='atk'){ dealEnemy(d.v + bonus); }
+  if(d.type==='def'){ B.block += d.v; floatAt('#me','+'+d.v+' 🛡️','block'); }
+  if(c.key==='Bear'){ B.block += d.v; floatAt('#me','+'+d.v+' 🛡️','block'); }
+  if(c.key==='Flower'||c.key==='Deer'){ const h=d.v; S.hp=Math.min(S.maxHp,S.hp+h); floatAt('#me','+'+h+' ❤️','heal'); }
+  if(c.key==='Deer'){ B.block += d.up?4:3; }
+  if(c.key==='Ant'){ B.str += d.v; floatAt('#me','💪 +'+d.v,'buff'); }
+  if(c.key==='Owl'||c.key==='Fox'){ for(let i=0;i<d.v;i++) drawCard(); }
+  render();
+}
+function dealEnemy(raw){
+  const B=S.B, e=B.enemy;
+  if(B.over || e.hp<=0) return;   // 防止多段伤害/重复结算
+  const dmg = Math.max(0, raw - e.block);
+  if(e.block>0){ e.block=Math.max(0,e.block-raw); }
+  e.hp -= dmg;
+  floatAt('#foe', '-'+dmg);
+  document.querySelector('#foe')?.classList.add('shake');
+  setTimeout(()=>document.querySelector('#foe')?.classList.remove('shake'),320);
+  if(e.hp<=0) return winBattle();
+}
+function endTurn(){
+  const B=S.B, e=B.enemy; if(B.ended) return;
+  B.ended=true; render();
+  setTimeout(()=>{
+    // 弃掉手牌
+    B.discard.push(...B.hand); B.hand=[];
+    // 敌人行动
+    const intent = e.pattern[e.idx % e.pattern.length];
+    if('a' in intent){
+      const raw = intent.a + e.str;
+      const dmg = Math.max(0, raw - B.block);
+      if(B.block>0) B.block=Math.max(0,B.block-raw);
+      S.hp -= dmg;
+      floatAt('#me','-'+dmg);
+      document.querySelector('#me')?.classList.add('shake');
+      setTimeout(()=>document.querySelector('#me')?.classList.remove('shake'),320);
+      if(S.hp<=0) return lose();
+      toast(`${e.emoji} 敌人攻击了你 ${raw} 点（护盾抵挡后 ${dmg}）`);
+    }else if('d' in intent){ e.block += intent.d; toast(`${e.emoji} 敌人进入防御 🛡️ +${intent.d}`); }
+    else if('b' in intent){ e.str += intent.b; toast(`${e.emoji} 敌人变强了 💪 +${intent.b}`); }
+    e.idx++;
+    // 新回合
+    B.turn++; B.ended=false; B.energy=3; B.block=0; B.firstAtkUsed=false;
+    for(let i=0;i<5;i++) drawCard();
+    render();
+  }, 600);
+}
+function winBattle(){
+  const B=S.B;
+  if(B.over) return;   // 防止重复结算
+  B.over=true;
+  S.battlesWon++;
+  const g = B.tier==='boss'?50 : B.tier==='elite'?20 : 8;
+  S.gold += g;
+  if(B.tier==='boss'){ S.screen='end'; S.win=true; render(); return; }
+  toast(`🎉 胜利！金币 +${g}`);
+  setTimeout(()=>{ openCardReward(); }, 700);
+}
+function lose(){
+  S.screen='end'; S.win=false; render();
+}
+
+/* ---------- 机制二：塔之语（认读） ---------- */
+let __sr=null;
+function openTaylor(){
+  const B=S.B; if(!B || !B.taylorOk || B.taylorUsed) return;
+  // 取识句时的同一句话（识句时缓存于 S._lastQuiz）
+  const q = B.taylorSentence || S._lastQuiz || pick(SENT_POOLS[B.tier==='elite'?'elite':B.tier==='boss'?'boss':'enemy']);
+  B.taylorUsed=true;
+  const veil = document.createElement('div'); veil.className='dark-veil'; veil.id='taylor';
+  veil.innerHTML = `<div class="modal" style="max-width:560px">
+    <div class="muted" style="letter-spacing:.2em; font-size:12px">LET THE TOWER HEAR YOUR VOICE!</div>
+    <h2>🗼 塔之语 · 轮到你朗读</h2>
+    <div class="sentence">${q.s.replace(new RegExp(`\\b${q.w}\\b`,'i'), m=>`<span class="hl">${m}</span>`)}</div>
+    <div class="hint-img">${q.img}</div>
+    <div class="row-center">
+      <button onclick="speak('${q.s.replace(/'/g,"\\'")}')">🔊 听示范</button>
+      <button class="mic-btn" id="mic" onclick="doRead('${q.s.replace(/'/g,"\\'")}', '${q.w}')">🎤 轮到我读</button>
+    </div>
+    <div class="quiz-said" id="taylor-said">先听一遍，再点麦克风朗读（读出高亮词即可）</div>
+    <hr class="divider">
+    <button style="border:none; background:none; color:var(--soft); text-decoration:underline" onclick="closeTaylor(false)">放弃（无惩罚）</button>
+  </div>`;
+  document.body.appendChild(veil);
+  B.taylorSentence = q;
+  speak(q.s);
+}
+function doRead(sentence, keyWord){
+  const said = document.getElementById('taylor-said');
+  const mic = document.getElementById('mic');
+  if(!SR){
+    said.textContent = '（当前浏览器不支持语音识别——朗读后点击下方按钮即可拿奖励）';
+    mic.disabled = true;
+    const fb = document.createElement('button'); fb.className='primary'; fb.textContent='✅ 我读完了';
+    fb.onclick = ()=>closeTaylor(true);
+    said.after(fb); return;
+  }
+  try{
+    __sr = new SR(); __sr.lang='en-US'; __sr.interimResults=false; __sr.maxAlternatives=3;
+    mic.classList.add('listening'); mic.textContent='🎙️ 正在听……'; said.textContent='请大声朗读上面的句子！';
+    let got=false;
+    __sr.onresult = ev => {
+      const texts = Array.from(ev.results[0]).map(r=>r.transcript.toLowerCase());
+      got = texts.some(t=>t.includes(keyWord.toLowerCase()));
+      said.textContent = '塔听到了：『'+texts[0]+'』';
+    };
+    __sr.onerror = () => { said.textContent = '没听清……（可以再试，或点下方完成按钮）'; };
+    __sr.onend = () => {
+      mic.classList.remove('listening'); mic.textContent='🎤 再读一次';
+      if(got){ closeTaylor(true); }
+      else{
+        said.textContent += ' —— 大声再试一次，或点「我读完了」：';
+        if(!document.getElementById('taylor-fb')){
+          const fb = document.createElement('button'); fb.id='taylor-fb'; fb.className='primary'; fb.textContent='✅ 我读完了';
+          fb.onclick = ()=>closeTaylor(true);
+          said.after(fb);
+        }
+      }
+    };
+    __sr.start();
+  }catch(e){ said.textContent='语音识别不可用：点击下方按钮完成朗读。'; }
+}
+function closeTaylor(ok){
+  document.getElementById('taylor')?.remove();
+  const B=S.B; if(!B) return;
+  if(ok){
+    B.atkBonus += 1; B.block += 6;
+    const w = B.taylorSentence?.w; if(w) learn(w);
+    S.quizStats.ok++;
+    toast('🗼 塔听到了你的声音！护盾 +6，本场攻击 +1');
+  }else{ S.quizStats.bad++; }
+  render();
+}
+
+/* ---------- 机制三：选牌学习 ---------- */
+function openCardReward(){
+  const choices = shuffle(CARD_POOL).slice(0,3).map(k=>newCard(k));
+  const ov = document.createElement('div'); ov.className='overlay'; ov.id='reward';
+  ov.innerHTML = `<div class="modal">
+    <h2>🎁 战利品 · 选择一张卡</h2>
+    <p class="muted" style="font-size:13px">点击卡牌后，认出卡上的单词才能带走它（Learn from your experiences......）</p>
+    <div class="row-center" id="reward-cards">
+      ${choices.map(c=>{
+        const d=CARDS[c.key];
+        return `<div class="card ${d.type}" onclick="pickReward('${c.key}')">
+          <div class="cost">${d.cost}</div><div class="art">${d.emoji}</div>
+          <div class="cname">${d.en} <span class="spk" onclick="event.stopPropagation(); speak('${d.en}')">🔊</span></div>
+          <div class="cdesc">${d.zh} · ${d.type==='atk'?'攻击':d.type==='def'?'防御':'技能'}<br>${d.desc.replace(/\{v\}/g,d.v)}</div>
+        </div>`;}).join('')}
+    </div>
+    <button style="margin-top:14px; border:none; background:none; color:var(--soft); text-decoration:underline" onclick="skipReward()">放弃本次奖励</button>
+  </div>`;
+  document.body.appendChild(ov);
+}
+function skipReward(){ document.getElementById('reward')?.remove(); backToMap(); }
+function pickReward(key){
+  const d = CARDS[key];
+  const wrong = shuffle(Object.keys(WORDS).filter(w=>w!==key.toLowerCase())).slice(0,2);
+  // 选项：卡名词的中文 + 两个其它词的中文
+  const opts = shuffle([{w:key.toLowerCase(), zh:d.zh}, ...wrong.map(w=>({w, zh:wordZh(w)}))]);
+  const ov = document.createElement('div'); ov.className='overlay card-zoom'; ov.id='cardquiz';
+  ov.innerHTML = `<div class="modal">
+    <div class="muted" style="letter-spacing:.15em; font-size:12px">LEARN FROM YOUR EXPERIENCES......</div>
+    <h2>📖 认出它，带走它</h2>
+    <div class="card ${d.type}" style="margin:10px auto">
+      <div class="cost">${d.cost}</div><div class="art">${d.emoji}</div>
+      <div class="cname">${d.en.replace(new RegExp(key,'i'), m=>`<span class="hl">${m}</span>`)} <span class="spk" onclick="speak('${d.en}')">🔊</span></div>
+      <div class="cdesc">${d.zh} · 效果：${d.desc.replace(/\{v\}/g,d.v)}</div>
+    </div>
+    <p class="muted" style="font-size:14px">卡名中高亮的单词 <b>${key.toLowerCase()}</b> 是什么意思？</p>
+    <div class="opts">${opts.map(o=>`<button class="opt" data-w="${o.w}">${o.zh}</button>`).join('')}</div>
+    <div class="quiz-said" id="cardquiz-said"></div>
+    <button style="border:none; background:none; color:var(--soft); text-decoration:underline" onclick="document.getElementById('cardquiz').remove()">放弃这张卡</button>
+  </div>`;
+  document.body.appendChild(ov);
+  ov.querySelectorAll('.opt').forEach(btn=>{
+    btn.onclick = () => {
+      if(btn.dataset.w===key.toLowerCase()){
+        btn.classList.add('right');
+        document.getElementById('cardquiz-said').textContent = `${key.toLowerCase()} = ${d.zh} ✓ 卡牌入手！`;
+        speak(d.en);
+        setTimeout(()=>{
+          document.getElementById('cardquiz')?.remove();
+          document.getElementById('reward')?.remove();
+          S.deck.push(newCard(key)); learn(key.toLowerCase()); S.quizStats.ok++;
+          toast(`🂠 新卡入手：${d.en} · ${d.zh}`);
+          backToMap();
+        }, 900);
+      }else{
+        btn.classList.add('dead');
+        document.getElementById('cardquiz-said').textContent = '不对……错误选项已消失，再想想！';
+        speak('try again');
+      }
+    };
+  });
+}
+function backToMap(){ S.screen='map'; render(); }
+
+/* ---------- 宝箱 ---------- */
+function openChest(quizOk){
+  S.screen='chest'; S._chestQuizOk=quizOk; render();
+}
+function renderChest(){
+  const relic = pick(Object.keys(RELICS).filter(r=>!S.relics.includes(r)));
+  const base = 25, gold = S._chestQuizOk ? base*2 : base;
+  $app.innerHTML = `${hud()}
+  <div class="panel" style="text-align:center">
+    <h2>🎁 宝箱</h2>
+    <div style="font-size:64px">🎁✨</div>
+    <p>${S._chestQuizOk?'🗼 识句答对，宝箱加倍！':'你打开了宝箱'}</p>
+    <p style="font-size:16px">获得遗物：<b>${RELICS[relic].emoji} ${RELICS[relic].en} · ${RELICS[relic].zh}</b><br>
+    <span class="muted">${RELICS[relic].desc}</span></p>
+    <p style="font-size:16px">金币 🪙 +${gold}</p>
+    <button class="primary" onclick="takeChest('${relic}',${gold})">收下 →</button>
+  </div>`;
+}
+function takeChest(relic, gold){
+  S.relics.push(relic); S.gold+=gold; learn(relic); S.quizStats.ok++;
+  backToMap();
+}
+
+/* ---------- 休息 ---------- */
+function renderRest(){
+  const bonus = S._restQuizOk;
+  $app.innerHTML = `${hud()}
+  <div class="panel" style="text-align:center">
+    <h2>🔥 休息处</h2>
+    <div style="font-size:56px">🏕️🔥</div>
+    ${bonus?'<p>🗼 识句答对：稍后奖励会增强！</p>':''}
+    <p class="muted">塔的火光让你暂时安全。选择：</p>
+    <div class="row-center">
+      <button class="primary" onclick="doRest('heal')">🛌 休息（回复 ${12 + (S.relics.includes('Honey')?5:0) + (bonus?6:0)} 点生命）</button>
+      <button class="primary" onclick="doRest('upgrade')">⬆️ 锻炼卡牌（升级 1 张${bonus?'，额外再升 1 张':''}）</button>
+    </div>
+  </div>`;
+}
+function doRest(mode){
+  if(mode==='heal'){
+    const h = 12 + (S.relics.includes('Honey')?5:0) + (S._restQuizOk?6:0);
+    S.hp = Math.min(S.maxHp, S.hp+h);
+    toast(`😴 回复了 ${h} 点生命`);
+    backToMap();
+  }else{
+    showUpgradePicker(S._restQuizOk?2:1);
+  }
+}
+function showUpgradePicker(n){
+  const ups = S.deck.filter(c=>!c.up);
+  const ov = document.createElement('div'); ov.className='overlay'; ov.id='upicker';
+  ov.innerHTML = `<div class="modal">
+    <h2>⬆️ 选择${n>1?' '+n+' 张':'一张'}卡牌升级</h2>
+    ${ups.length? `<div class="deck-list">${ups.map(c=>{
+      const d=cardVals(c);
+      return `<div class="card ${d.type}" onclick="upgradeCard(${c.id},${n})">
+        <div class="cost">${d.cost}</div><div class="art">${d.emoji}</div>
+        <div class="cname">${cardName(c)}</div>
+        <div class="cdesc">${d.zh}<br>${d.desc.replace(/\{v\}/g,d.v)} <b style="color:var(--gold)">→ ${d.up}</b></div>
+      </div>`;}).join('')}</div>`
+      : '<p class="muted">没有可升级的卡牌了</p>'}
+    <button style="margin-top:10px" onclick="document.getElementById('upicker').remove(); backToMap()">完成</button>
+  </div>`;
+  document.body.appendChild(ov);
+}
+function upgradeCard(id, n){
+  const c = S.deck.find(x=>x.id===id); if(!c||c.up) return;
+  c.up=true; S._upgraded=(S._upgraded||0)+1; toast(`⬆️ ${cardName(c)}升级了！`);
+  document.getElementById('upicker')?.remove();
+  if(n>1 && S.deck.some(x=>!x.up)) showUpgradePicker(n-1);
+  else backToMap();
+}
+
+/* ---------- 牌组查看 ---------- */
+function showDeck(){
+  const ov = document.createElement('div'); ov.className='overlay'; ov.id='deckview';
+  ov.innerHTML = `<div class="modal">
+    <h2>🂠 我的牌组（${S.deck.length}）</h2>
+    <div class="deck-list">${S.deck.slice().sort((a,b)=>a.key.localeCompare(b.key)).map(c=>{
+      const d=cardVals(c);
+      return `<div class="card ${d.type} ${c.up?'upgraded':''}">
+        <div class="cost">${d.cost}</div><div class="art">${d.emoji}</div>
+        <div class="cname">${cardName(c)}<span class="spk" onclick="speak('${d.en}')">🔊</span></div>
+        <div class="cdesc">${d.zh}<br>${d.desc.replace(/\{v\}/g,d.v)}</div>
+      </div>`;}).join('')}</div>
+    <button style="margin-top:12px" onclick="document.getElementById('deckview').remove()">关闭</button>
+  </div>`;
+  document.body.appendChild(ov);
+}
+
+/* ---------- 结算 ---------- */
+function renderEnd(){
+  const win = S.win;
+  const words = [...S.learned];
+  $app.innerHTML = `
+  <div class="panel" style="text-align:center; margin-top:5vh">
+    <div style="font-size:64px">${win?'🏆✨':'🌙'}</div>
+    <h1>${win?'你击败了塔灵巨蛇，登顶第一层！':'这次倒在了半路……'}</h1>
+    <p class="muted">${win?'塔尖传来低语：Well done, little linguist.':'塔会记住你走过的每一步。'}</p>
+    <hr class="divider">
+    <h2>📖 本局学到的词（${words.length}）</h2>
+    <div class="word-chips">
+      ${words.map(w=>`<span class="word-chip" onclick="speak('${w}')" style="cursor:pointer">${wordEmoji(w)} ${w} · ${wordZh(w)} 🔊</span>`).join('')||'<span class="muted">——</span>'}
+    </div>
+    <hr class="divider">
+    <div class="row-center muted">
+      <span>战斗胜利 ${S.battlesWon}</span><span>识句答对 ${S.quizStats.ok}</span><span>金币 ${S.gold}</span>
+    </div>
+    <p style="margin-top:16px"><button class="primary" style="font-size:17px; padding:12px 34px" onclick="startRun()">🔁 再来一局</button></p>
+    <p class="footer-note">Demo v1 · 词表会随正式版扩展到完整自然拼读课程（L0）与教材句（L4）</p>
+  </div>`;
+}
+
+/* ---------- 初始渲染 ---------- */
+render();
+</script>
+</body>
+</html>
