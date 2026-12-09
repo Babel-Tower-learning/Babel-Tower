@@ -2,146 +2,536 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>巴别塔 Babel Tower · 第一版 Demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>巴别塔 Babel Tower · Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Ma+Shan-Zheng&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --paper:#faf6ee; --ink:#3a3f52; --soft:#6b7186; --line:#e5decf;
-    --green:#7aa874; --green-d:#5d8a58; --red:#d76a5e; --gold:#d9a441;
-    --blue:#7b9bc4; --card:#fffdf7; --accent:#8a6fb8;
-  }
-  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  body{
-    margin:0; min-height:100vh; color:var(--ink);
-    font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
-    background:
-      radial-gradient(1200px 600px at 15% 0%, #fdf9f0 0%, transparent 60%),
-      radial-gradient(900px 500px at 100% 100%, #eef3e6 0%, transparent 55%),
-      var(--paper);
-  }
-  #app{max-width:860px; margin:0 auto; padding:16px 14px 40px;}
-  h1,h2,h3{margin:.2em 0; font-weight:700;}
-  .muted{color:var(--soft);}
-  .tag{display:inline-block; background:#eee8d9; color:#7a7057; border-radius:10px; padding:2px 10px; font-size:12px; margin-right:6px;}
-  button{
-    font-family:inherit; font-size:15px; color:var(--ink); cursor:pointer;
-    background:var(--card); border:1.5px solid var(--line); border-radius:12px;
-    padding:10px 18px; transition:transform .08s, box-shadow .12s, filter .12s;
-  }
-  button:hover{filter:brightness(1.03); box-shadow:0 3px 10px rgba(90,80,50,.12);}
-  button:active{transform:scale(.97);}
-  button.primary{background:linear-gradient(180deg,#86b37f,var(--green-d)); color:#fff; border-color:#5d8a58; font-weight:700;}
-  button.danger{background:linear-gradient(180deg,#e2857a,var(--red)); color:#fff; border-color:#c05a4f; font-weight:700;}
-  button:disabled{opacity:.45; cursor:not-allowed; filter:grayscale(.4);}
-  .panel{background:var(--card); border:1.5px solid var(--line); border-radius:16px; padding:14px; box-shadow:0 4px 14px rgba(90,80,50,.07);}
-  /* HUD */
-  .hud{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;}
-  .hud .chip{background:var(--card); border:1.5px solid var(--line); border-radius:12px; padding:6px 12px; font-size:14px; display:flex; gap:6px; align-items:center;}
-  .hud .spacer{flex:1;}
-  /* 标题页 */
-  .title-page{text-align:center; padding-top:6vh;}
-  .title-tower{font-size:64px; line-height:1;}
-  .title-sub{letter-spacing:.35em; color:var(--soft); font-size:13px; margin-top:6px;}
-  /* 地图 */
-  .map-wrap{display:flex; flex-direction:column-reverse; gap:14px; align-items:center; padding:10px 0 30px;}
-  .map-row{display:flex; gap:60px; justify-content:center; min-height:66px;}
-  .node{
-    width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center;
-    font-size:28px; background:var(--card); border:2px solid var(--line); position:relative; user-select:none;
-    transition:transform .1s, box-shadow .15s;
-  }
-  .node .nlabel{position:absolute; bottom:-20px; font-size:11px; color:var(--soft); white-space:nowrap;}
-  .node.reachable{border-color:var(--green-d); box-shadow:0 0 0 4px rgba(122,168,116,.18); cursor:pointer; animation:pulse 1.6s infinite;}
-  .node.reachable:hover{transform:scale(1.12);}
-  .node.done{opacity:.32; filter:grayscale(.8);}
-  .node.current{border-color:var(--gold); box-shadow:0 0 0 4px rgba(217,164,65,.25);}
-  @keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(122,168,116,.14);}50%{box-shadow:0 0 0 9px rgba(122,168,116,.26);}}
-  /* 卡牌 */
-  .card{
-    width:128px; min-height:172px; border-radius:14px; background:var(--card);
-    border:2px solid var(--line); padding:8px; display:flex; flex-direction:column; align-items:center;
-    position:relative; transition:transform .1s, box-shadow .15s; user-select:none;
-  }
-  .card.atk{border-top:6px solid #e2907f;} .card.def{border-top:6px solid #7b9bc4;} .card.skl{border-top:6px solid #9bb07f;}
-  .card .cost{position:absolute; top:-10px; left:-10px; width:30px; height:30px; border-radius:50%;
-    background:radial-gradient(circle at 30% 30%, #ffe9b0, var(--gold)); color:#5a431a; font-weight:800;
-    display:flex; align-items:center; justify-content:center; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.15);}
-  .card .art{font-size:44px; margin:14px 0 4px;}
-  .card .cname{font-weight:800; font-size:16px; display:flex; align-items:center; gap:4px;}
-  .card .cname .spk{font-size:12px; cursor:pointer; opacity:.75;}
-  .card .cname .spk:hover{opacity:1;}
-  .card .cdesc{font-size:12px; color:var(--soft); text-align:center; margin-top:auto; line-height:1.45;}
-  .card.playable{cursor:pointer;} .card.playable:hover{transform:translateY(-8px); box-shadow:0 8px 18px rgba(90,80,50,.18);}
-  .card.too-expensive{filter:grayscale(.5) brightness(.96); opacity:.75;}
-  .card.selected{outline:3px solid var(--green-d); transform:translateY(-10px);}
-  .card.upgraded{border-color:var(--gold); box-shadow:0 3px 12px rgba(217,164,65,.25);}
-  .hand{display:flex; gap:12px; justify-content:center; flex-wrap:wrap; min-height:180px; padding-top:12px;}
-  /* 战斗 */
-  .battle-top{display:flex; justify-content:space-between; gap:12px; align-items:stretch; margin-bottom:8px;}
-  .fighter{flex:1; text-align:center; padding:10px; border-radius:14px; background:rgba(255,253,247,.7); border:1.5px dashed var(--line);}
-  .fighter .avatar{font-size:52px; line-height:1;}
-  .fighter .fname{font-weight:700; font-size:15px; margin-top:2px;}
-  .hpbar{height:12px; background:#e8e2d2; border-radius:8px; overflow:hidden; margin:6px auto 2px; width:82%;}
-  .hpbar i{display:block; height:100%; background:linear-gradient(90deg,#e2857a,#d76a5e); border-radius:8px; transition:width .3s;}
-  .hpbar.ene i{background:linear-gradient(90deg,#b48ad6,#8a6fb8);}
-  .hpnum{font-size:12px; color:var(--soft);}
-  .intent{font-size:13px; min-height:20px; color:#a5544a; font-weight:700;}
-  .buffs{font-size:12px; color:var(--accent); min-height:16px;}
-  .battle-mid{display:flex; align-items:center; justify-content:center; gap:14px; margin:6px 0 10px; flex-wrap:wrap;}
-  .res-chip{background:var(--card); border:1.5px solid var(--line); border-radius:12px; padding:5px 12px; font-size:14px;}
-  .pile{font-size:12px; color:var(--soft); text-align:center; margin-top:6px;}
-  /* 弹层 */
-  .overlay{position:fixed; inset:0; background:rgba(48,44,60,.55); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px;}
-  .modal{background:var(--paper); border-radius:18px; max-width:640px; width:100%; max-height:92vh; overflow:auto; padding:22px; box-shadow:0 18px 50px rgba(0,0,0,.3); text-align:center;}
-  .bigword{font-size:24px; font-weight:800; margin:8px 0;}
-  .sentence{font-size:21px; line-height:1.6; margin:10px 0;}
-  .hl{background:linear-gradient(transparent 55%, #ffe08a 55%); padding:0 3px; border-radius:4px; font-weight:800;}
-  .hint-img{font-size:64px; margin:6px 0;}
-  .opts{display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin:12px 0;}
-  .opt{min-width:110px; padding:12px 20px; font-size:17px;}
-  .opt.right{background:#e7f2e2; border-color:var(--green-d);}
-  .opt.dead{opacity:.25; text-decoration:line-through; pointer-events:none;}
-  .quiz-said{font-size:13px; color:var(--soft); min-height:18px; margin-top:6px;}
-  /* 塔之语 */
-  .dark-veil{position:fixed; inset:0; background:rgba(20,18,30,.82); z-index:60; display:flex; align-items:center; justify-content:center; padding:16px;}
-  .mic-btn{font-size:18px; padding:14px 26px; border-radius:16px;}
-  .mic-btn.listening{background:#e2857a; color:#fff; border-color:#c05a4f; animation:pulse 1.2s infinite;}
-  /* 选牌放大 */
-  .card-zoom .card{transform:scale(1.25); margin:14px 0; width:150px;}
-  /* 结算 */
-  .word-chips{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:12px 0;}
-  .word-chip{background:#eef4ea; border:1.5px solid #cfe0c8; border-radius:12px; padding:6px 12px; font-size:14px;}
-  .toast{position:fixed; left:50%; top:12%; transform:translateX(-50%); background:rgba(58,63,82,.92); color:#fff;
-    padding:10px 20px; border-radius:14px; z-index:99; font-size:15px; pointer-events:none; transition:opacity .4s;}
-  .float-dmg{position:absolute; font-weight:900; font-size:26px; color:var(--red); animation:floatUp 1s forwards; pointer-events:none; z-index:40;}
-  .float-dmg.block{color:var(--blue);} .float-dmg.heal{color:var(--green);} .float-dmg.buff{color:var(--accent);}
-  @keyframes floatUp{0%{opacity:1; translate:0 0;}100%{opacity:0; translate:0 -46px;}}
-  .shake{animation:shake .3s;} @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
-  .divider{height:1.5px; background:var(--line); margin:14px 0; border:0;}
-  .row-center{display:flex; gap:12px; justify-content:center; flex-wrap:wrap;}
-  .prologue-step{font-size:16px; line-height:1.9; text-align:left;}
-  .deck-list{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; max-height:56vh; overflow:auto; padding:4px;}
-  .deck-list .card{width:116px; min-height:158px;}
-  .footer-note{text-align:center; color:var(--soft); font-size:12px; margin-top:26px;}
-  @media (max-width:560px){
-    .card{width:104px; min-height:146px;} .card .art{font-size:34px;}
-    .hand{gap:8px;} .map-row{gap:34px;}
-    .modal{padding:16px;} .sentence{font-size:18px;}
-  }
+/* ============================================================
+   巴别塔 · 暗夜爬塔主题
+   参考：杀戮尖塔（战斗布局/回合横幅/牌堆）、炉石（卡牌框体/费用宝石）、
+   水彩绘本质感（老师 demo）。零依赖：星空/萤火用 canvas，音效用 WebAudio。
+   ============================================================ */
+:root{
+  --bg0:#0a0d1e; --bg1:#131a36; --bg2:#1b2348;
+  --panel:rgba(18,23,48,.78); --panel-2:rgba(26,32,64,.66);
+  --line:rgba(232,197,106,.28); --line-2:rgba(232,197,106,.5);
+  --gold:#e8c56a; --gold-hi:#ffe9b0; --gold-d:#b98d3e;
+  --ink:#f2edda; --muted:#a7adcd;
+  --red:#e0665c; --red-d:#b84a42; --green:#8ec98a; --green-d:#5d9a58;
+  --blue:#7ba7de; --purple:#a98fd8;
+  --disp:'ZCOOL KuaiLe','Microsoft YaHei',sans-serif;
+  --brush:'Ma Shan Zheng','STXingkai','Xingkai SC','STKaiti','KaiTi','Kaiti SC',serif;   /* 藏宝图手写体 */
+  --body:'Microsoft YaHei','PingFang SC',sans-serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; color:var(--ink); font-family:var(--body); overflow-x:hidden;
+  background:radial-gradient(120% 90% at 50% -10%, #1c2350 0%, #131a36 45%, #0a0d1e 100%);
+}
+/* ---------- 全局背景层 ---------- */
+#bg-tower{
+  position:fixed; left:50%; bottom:0; transform:translateX(-50%);
+  width:min(900px,100vw); opacity:.5; pointer-events:none; z-index:0;
+}
+#fx{position:fixed; inset:0; z-index:1; pointer-events:none;}
+#fx-top{position:fixed; inset:0; z-index:300; pointer-events:none;}
+#app{position:relative; z-index:10; max-width:900px; margin:0 auto; padding:14px 14px 34px; min-height:100vh; display:flex; flex-direction:column;}
+.screen-enter{animation:fadeUp .38s cubic-bezier(.2,.7,.3,1);}
+@keyframes fadeUp{from{opacity:0; transform:translateY(14px);}to{opacity:1; transform:none;}}
+h1,h2,h3,.disp{font-family:var(--disp); font-weight:400; letter-spacing:.02em;}
+.muted{color:var(--muted);}
+.tag{display:inline-block; background:rgba(232,197,106,.1); color:var(--gold); border:1px solid var(--line); border-radius:20px; padding:3px 12px; font-size:12px; margin:2px 4px;}
+.divider{height:1px; background:linear-gradient(90deg,transparent,var(--line-2),transparent); margin:14px 0; border:0;}
+.row-center{display:flex; gap:12px; justify-content:center; flex-wrap:wrap;}
+
+/* ---------- 按钮（游戏风） ---------- */
+button{
+  font-family:var(--body); font-size:15px; color:var(--ink); cursor:pointer;
+  background:linear-gradient(180deg,#2c3465,#1d2348);
+  border:1px solid rgba(232,197,106,.35); border-radius:12px;
+  padding:10px 18px; position:relative;
+  box-shadow:0 2px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08);
+  transition:transform .08s, box-shadow .15s, filter .15s;
+}
+button:hover{filter:brightness(1.15); box-shadow:0 4px 14px rgba(232,197,106,.15), inset 0 1px 0 rgba(255,255,255,.12);}
+button:active{transform:translateY(2px); box-shadow:0 0 0 rgba(0,0,0,.3);}
+button.primary{
+  font-family:var(--disp); font-size:17px; letter-spacing:.06em;
+  background:linear-gradient(180deg,#f3d786,var(--gold) 45%,#a8802f);
+  color:#3a2c0a; border:1px solid #8a6a24; text-shadow:0 1px 0 rgba(255,255,255,.4);
+  box-shadow:0 4px 0 #6e5419, 0 6px 18px rgba(232,197,106,.35), inset 0 1px 0 rgba(255,255,255,.55);
+}
+button.primary:hover{box-shadow:0 4px 0 #6e5419, 0 8px 26px rgba(232,197,106,.5), inset 0 1px 0 rgba(255,255,255,.6);}
+button.danger{
+  font-family:var(--disp); letter-spacing:.06em;
+  background:linear-gradient(180deg,#ee8d80,var(--red) 45%,#9c3d36);
+  color:#4a130e; border:1px solid #8a352e;
+  box-shadow:0 4px 0 #7a2d26, 0 6px 18px rgba(224,102,92,.35), inset 0 1px 0 rgba(255,255,255,.4);
+}
+button:disabled{opacity:.4; cursor:not-allowed; filter:grayscale(.7);}
+button.ghost{background:none; border:none; box-shadow:none; color:var(--muted); text-decoration:underline; font-size:13px;}
+button.ghost:hover{color:var(--gold); filter:none;}
+
+/* ---------- 面板 ---------- */
+.panel{
+  background:linear-gradient(180deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line); border-radius:18px; padding:16px;
+  box-shadow:0 10px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(232,197,106,.12);
+  backdrop-filter:blur(6px);
+}
+
+/* ---------- HUD ---------- */
+.hud{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px;}
+.hud .chip{
+  background:linear-gradient(180deg,rgba(30,37,74,.9),rgba(18,23,48,.9));
+  border:1px solid var(--line); border-radius:12px; padding:6px 12px; font-size:13px;
+  display:flex; gap:6px; align-items:center; box-shadow:0 2px 8px rgba(0,0,0,.3);
+}
+.hud .spacer{flex:1;}
+.hud .chip.btn{cursor:pointer;} .hud .chip.btn:hover{border-color:var(--line-2);}
+
+/* ---------- 标题页 ---------- */
+.title-page{text-align:center; padding-top:7vh; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+.logo-tower{font-size:70px; line-height:1; animation:floaty 4s ease-in-out infinite; filter:sepia(1) saturate(2.4) hue-rotate(-8deg) brightness(1.12) drop-shadow(0 6px 22px rgba(232,197,106,.45));}
+@keyframes floaty{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+.logo-cn{
+  font-family:var(--disp); font-size:56px; margin:10px 0 0;
+  background:linear-gradient(180deg,#fff3cf 10%,var(--gold) 55%,#a8802f 95%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 3px 14px rgba(232,197,106,.35));
+}
+.logo-en{letter-spacing:.5em; color:var(--muted); font-size:14px; margin:8px 0 4px; text-indent:.5em;}
+.title-sub{color:var(--muted); margin:18px 0 8px; font-size:15px;}
+.cta{
+  margin-top:24px; font-size:20px; padding:16px 52px; border-radius:16px;
+  animation:ctaPulse 2.2s ease-in-out infinite;
+}
+@keyframes ctaPulse{0%,100%{box-shadow:0 4px 0 #6e5419,0 6px 18px rgba(232,197,106,.3), inset 0 1px 0 rgba(255,255,255,.55);}50%{box-shadow:0 4px 0 #6e5419,0 10px 34px rgba(232,197,106,.55), inset 0 1px 0 rgba(255,255,255,.6);}}
+.footer-note{text-align:center; color:var(--muted); font-size:12px; margin-top:24px; opacity:.8;}
+
+/* ---------- 地图：莎草纸藏宝图（分支路线同杀戮尖塔，每局随机生成） ---------- */
+.papyrus{
+  position:relative; overflow:hidden; isolation:isolate; flex:none;
+  display:flex; flex-direction:column; color:#3d250f;
+  height:min(700px, calc(100vh - 118px)); height:min(700px, calc(100dvh - 118px));
+  border-radius:14px 20px 12px 22px / 20px 12px 22px 14px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 43px, rgba(110,72,26,.1) 43px 44px),   /* 草茎拼接缝 */
+    repeating-linear-gradient(0deg, rgba(255,250,218,.13) 0 1px, transparent 1px 5px),   /* 横向草茎 */
+    repeating-linear-gradient(90deg, rgba(110,72,26,.07) 0 1px, transparent 1px 3px),    /* 纵向纤维 */
+    radial-gradient(ellipse 60% 46% at 16% 10%, rgba(255,247,208,.62), transparent 70%),
+    radial-gradient(ellipse 52% 58% at 88% 92%, rgba(146,96,36,.32), transparent 70%),
+    radial-gradient(ellipse 30% 24% at 66% 34%, rgba(150,100,40,.2), transparent 70%),
+    radial-gradient(ellipse 24% 20% at 28% 72%, rgba(150,100,40,.2), transparent 70%),
+    linear-gradient(165deg, #eddcae 0%, #e4ce90 42%, #d7ba74 100%);
+  box-shadow:0 22px 50px rgba(0,0,0,.62), 0 0 0 1px rgba(232,197,106,.25), 0 0 60px rgba(232,197,106,.12);
+}
+.papyrus::before{ /* 焦边 */
+  content:''; position:absolute; inset:0; z-index:8; border-radius:inherit; pointer-events:none;
+  background:radial-gradient(ellipse 78% 72% at 50% 50%, transparent 56%, rgba(124,72,18,.2) 80%, rgba(70,34,4,.66) 100%);
+  box-shadow:inset 0 0 3px 2px rgba(56,26,2,.8), inset 0 0 30px 8px rgba(96,52,10,.38);
+}
+.papyrus::after{ /* 草纸颗粒 */
+  content:''; position:absolute; inset:0; z-index:9; border-radius:inherit; pointer-events:none; opacity:.42;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4 0 0 0 0 .26 0 0 0 0 .09 0 0 0 1.4 -.42'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
+}
+.papyrus.unroll{animation:unroll .6s cubic-bezier(.25,.8,.3,1);}
+@keyframes unroll{from{clip-path:inset(0 0 100% 0 round 16px);}to{clip-path:inset(0 0 0 0 round 16px);}}
+.papy-head{position:relative; z-index:3; padding:16px 104px 6px 28px;}
+.papy-title{font-family:var(--brush); font-size:36px; line-height:1.15; color:#47230a; letter-spacing:.08em; text-shadow:.6px .6px 0 rgba(71,35,10,.3);}
+.papy-sub{font-family:var(--brush); font-size:17px; color:#6a4320; margin-top:2px; opacity:.92;}
+.compass{position:absolute; z-index:3; right:18px; top:12px; width:76px; height:76px; display:flex; align-items:center; justify-content:center; font-size:46px; line-height:1; opacity:.92; pointer-events:none;}
+.compass img,.pawn img,.mnode img,.papy-legend img{width:100%; height:100%; object-fit:contain; display:block;}
+.papy-view{position:relative; z-index:3; flex:1; min-height:0; margin:4px 12px 0; display:flex;}
+.papy-scroll{
+  flex:1; min-width:0;
+  overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
+  scrollbar-width:thin; scrollbar-color:rgba(90,53,20,.4) transparent;
+}
+.papy-scroll::-webkit-scrollbar{width:6px;}
+.papy-scroll::-webkit-scrollbar-thumb{background:rgba(90,53,20,.4); border-radius:3px;}
+.fade-top,.fade-bot{position:absolute; left:0; right:0; height:26px; pointer-events:none; z-index:2; opacity:0; transition:opacity .2s;}   /* 上下渐隐：提示还有路 */
+.fade-top{top:0; background:linear-gradient(rgba(226,203,143,.96), rgba(226,203,143,0));}
+.fade-bot{bottom:0; background:linear-gradient(rgba(226,203,143,0), rgba(226,203,143,.96));}
+.papy-map{position:relative; width:100%;}
+.routes{position:absolute; inset:0; width:100%; height:100%; z-index:1; overflow:visible; pointer-events:none;}
+.routes path{fill:none; stroke-linecap:round;}
+.r-faint path{stroke:#5b3a16; stroke-width:2.4; stroke-dasharray:.1 9; opacity:.66;}            /* 没走的路：褐色墨点 */
+.r-done path{stroke:#a8281c; stroke-width:3.8; stroke-dasharray:.1 10.5;}                      /* 走过的路：朱砂红 */
+.r-open path{stroke:#1f6fb5; stroke-width:4.2; stroke-dasharray:.1 12; animation:march 1s linear infinite;   /* 可走：蓝墨流动 */
+  filter:drop-shadow(0 0 4px rgba(31,111,181,.7));}
+@keyframes march{to{stroke-dashoffset:-12.1;}}
+.xboss{
+  position:absolute; z-index:2; width:84px; height:84px; transform:translate(-50%,-50%) rotate(-8deg);
+  color:#b3261b; pointer-events:none; overflow:visible;                                       /* 塔顶的 ❌：宝藏就在这里 */
+}
+.mnode{
+  position:absolute; z-index:3; width:38px; height:38px; padding:5px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; cursor:default; user-select:none;
+  transform:translate(-50%,-50%); color:#3d250f; font-size:24px; line-height:1;
+  background:radial-gradient(circle at 38% 30%, #f8ecbf, #e7d396 70%, #dcc27e);
+  border:2px solid currentColor;
+  box-shadow:0 3px 0 rgba(70,38,6,.25), inset 0 0 0 3px rgba(255,251,226,.62), inset 0 0 0 4.5px rgba(61,37,15,.22);
+  transition:transform .16s cubic-bezier(.2,.8,.3,1.25), box-shadow .2s, opacity .25s, color .2s;
+}
+.mnode.t-boss{width:54px; height:54px; padding:6px; font-size:34px; color:#5a1d12;}
+.mnode.open{cursor:pointer; z-index:4; color:#155a9c; transform:translate(-50%,-50%) scale(1.16);
+  animation:nodeGlow 1.6s ease-in-out infinite;}
+.mnode.open:hover{transform:translate(-50%,-50%) scale(1.3);}
+@keyframes nodeGlow{
+  0%,100%{box-shadow:0 0 0 4px rgba(31,111,181,.16), 0 0 16px 3px rgba(31,111,181,.5), 0 3px 0 rgba(70,38,6,.25), inset 0 0 0 3px rgba(255,251,226,.62), inset 0 0 0 4.5px rgba(21,90,156,.35);}
+  50%{box-shadow:0 0 0 8px rgba(31,111,181,.24), 0 0 28px 8px rgba(31,111,181,.75), 0 3px 0 rgba(70,38,6,.25), inset 0 0 0 3px rgba(255,251,226,.62), inset 0 0 0 4.5px rgba(21,90,156,.35);}
+}
+.mnode.done{opacity:.46; box-shadow:0 2px 0 rgba(70,38,6,.2);}
+.mnode.done::after{
+  content:'✓'; position:absolute; right:-5px; top:-7px; width:18px; height:18px; border-radius:50%;
+  font-size:12px; font-weight:900; line-height:16px; text-align:center;
+  color:#b3261b; background:#f3e5b4; border:1.5px solid #b3261b;
+}
+.mnode.here{box-shadow:0 3px 0 rgba(70,38,6,.25), 0 0 0 5px rgba(179,38,27,.2), inset 0 0 0 3px rgba(255,251,226,.62), inset 0 0 0 4.5px rgba(61,37,15,.22);}
+.pawn{
+  position:absolute; z-index:4; width:32px; height:32px; padding:2px; margin:-28px 0 0 20px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-size:19px; line-height:1; pointer-events:none;
+  background:radial-gradient(circle at 40% 30%, #fff6d2, #ead690); border:2px solid #3d250f;
+  box-shadow:0 4px 8px rgba(60,30,5,.45); animation:bob 1.5s ease-in-out infinite;
+}
+@keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}
+.papy-legend{
+  position:relative; z-index:3; display:flex; justify-content:center; flex-wrap:wrap; gap:4px 16px;
+  padding:6px 10px 12px; font-family:var(--brush); font-size:16px; color:#5a3514;
+}
+.papy-legend span{display:inline-flex; align-items:center; gap:5px;}
+.papy-legend i{width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; font-style:normal; font-size:16px; line-height:1;}
+
+/* ---------- 卡牌 ---------- */
+.card{
+  width:132px; min-height:186px; border-radius:14px; padding:9px 8px 8px;
+  display:flex; flex-direction:column; align-items:center; position:relative; user-select:none;
+  background:linear-gradient(180deg,#f7efdd,#e8dcc0);
+  border:2px solid #8a6a24; color:#3a3049;
+  box-shadow:0 8px 22px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.5), inset 0 0 22px rgba(185,141,62,.18);
+  transform:rotate(var(--r,0deg)) translateY(var(--y,0px));
+  transition:transform .15s, box-shadow .2s, filter .2s;
+}
+.card::before{content:''; position:absolute; inset:4px; border-radius:9px; border:1px solid rgba(138,106,36,.4); pointer-events:none;}
+.card.atk{background:linear-gradient(180deg,#fbe9df,#eccdb9); border-color:#a04c3c;}
+.card.def{background:linear-gradient(180deg,#e3ecfb,#c3d3ec); border-color:#3f5f8a;}
+.card.skl{background:linear-gradient(180deg,#e9e4f7,#cdc2ea); border-color:#5e4a8a;}
+.card .cost{
+  position:absolute; top:-11px; left:-11px; width:32px; height:32px; z-index:3;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:800; font-size:16px; color:#5a431a;
+  background:radial-gradient(circle at 32% 30%, #fff3cf, #e8c56a 55%, #8a6a24);
+  clip-path:polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));
+}
+.card .art{
+  font-size:46px; margin:16px 0 6px; width:74px; height:74px; line-height:74px; text-align:center;
+  background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.85), rgba(138,106,36,.15));
+  border-radius:50%; box-shadow:inset 0 2px 8px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.1);
+}
+.card .cname{font-family:var(--disp); font-weight:400; font-size:17px; letter-spacing:.03em; display:flex; align-items:center; gap:5px; color:#4a3a14;}
+.card .cname .spk{font-size:12px; cursor:pointer; opacity:.7; padding:2px;}
+.card .cname .spk:hover{opacity:1; transform:scale(1.15);}
+.card .cdesc{font-size:12px; color:#5a5340; text-align:center; margin-top:auto; line-height:1.5; background:rgba(255,255,255,.4); border-radius:8px; padding:4px 5px; width:100%;}
+.card.playable{cursor:pointer;}
+.card.playable:hover{transform:rotate(calc(var(--r,0deg)*.25)) translateY(calc(var(--y,0px) - 26px)) scale(1.07); z-index:20; box-shadow:0 14px 34px rgba(0,0,0,.55), 0 0 20px rgba(232,197,106,.35);}
+.card.too-expensive{filter:grayscale(.75) brightness(.8);}
+.card.upgraded{border-color:var(--gold); box-shadow:0 8px 22px rgba(0,0,0,.45), 0 0 16px rgba(232,197,106,.5), inset 0 0 0 1px rgba(255,255,255,.5);}
+.card.selected{outline:3px solid var(--gold);}
+.hand{display:flex; justify-content:center; align-items:flex-end; min-height:200px; padding-top:16px;}
+.hand .card{margin:0 -6px;}
+.pile{font-size:12px; color:var(--muted); text-align:center;}
+
+/* ---------- 战斗 ---------- */
+.battle-stage{position:relative;}
+.fighter{
+  flex:1; text-align:center; padding:14px 10px 10px; border-radius:16px; position:relative;
+  background:linear-gradient(180deg,rgba(30,37,74,.55),rgba(16,20,44,.55));
+  border:1px solid rgba(232,197,106,.16);
+}
+.fighter .avatar{
+  font-size:56px; line-height:1; width:92px; height:92px; margin:0 auto 6px;
+  display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(circle at 35% 28%, #2c3569, #131a3c 75%);
+  border-radius:50%; border:2px solid rgba(232,197,106,.3);
+  box-shadow:0 8px 20px rgba(0,0,0,.5), inset 0 2px 8px rgba(255,255,255,.08);
+}
+.fighter .fname{font-family:var(--disp); font-size:16px; color:var(--gold-hi);}
+.hpbar{height:14px; background:rgba(0,0,0,.5); border-radius:9px; overflow:hidden; margin:8px auto 3px; width:86%; border:1px solid rgba(0,0,0,.6); position:relative;}
+.hpbar i{display:block; height:100%; border-radius:9px; transition:width .45s cubic-bezier(.2,.7,.3,1);}
+.hpbar.mine i{background:linear-gradient(90deg,#f0a35e,#e0665c);}
+.hpbar.ene i{background:linear-gradient(90deg,#b48ad6,#7d55b8);}
+.hpbar i::after{content:''; position:absolute; left:6px; right:6px; top:2px; height:4px; border-radius:4px; background:rgba(255,255,255,.28);}
+.hpnum{font-size:12px; color:var(--muted);}
+.intent{font-size:14px; min-height:22px; font-weight:700; margin-top:4px;}
+.intent.atk{color:#ff9d8f; animation:intentPulse 1.4s ease-in-out infinite;}
+@keyframes intentPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.08);}}
+.intent.dfc{color:var(--blue);} .intent.buf{color:var(--purple);}
+.buffs{font-size:12px; color:var(--purple); min-height:18px;}
+.shake{animation:shake .32s;} @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(7px);}60%{transform:translateX(-5px);}80%{transform:translateX(4px);}}
+.flash{animation:flash .3s;} @keyframes flash{0%{filter:brightness(2.2);}100%{filter:none;}}
+.battle-mid{display:flex; align-items:center; justify-content:center; gap:12px; margin:10px 0 4px; flex-wrap:wrap;}
+.res-chip{
+  background:linear-gradient(180deg,rgba(30,37,74,.9),rgba(18,23,48,.9));
+  border:1px solid var(--line); border-radius:14px; padding:7px 14px; font-size:14px;
+  display:flex; gap:6px; align-items:center;
+}
+.energy-orb{
+  width:64px; height:64px; border-radius:50%; flex:none;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1;
+  background:radial-gradient(circle at 34% 28%, #fff3cf, #e8c56a 45%, #8a6a24 90%);
+  color:#3a2c0a; font-weight:900; font-size:20px;
+  box-shadow:0 0 24px rgba(232,197,106,.5), inset 0 -6px 14px rgba(0,0,0,.3), inset 0 4px 10px rgba(255,255,255,.5);
+  border:2px solid #6e5419;
+}
+.energy-orb small{font-size:10px; font-weight:700; opacity:.75;}
+.endturn-btn{
+  font-family:var(--disp); font-size:17px; letter-spacing:.08em; padding:16px 26px; border-radius:16px;
+  background:linear-gradient(180deg,#f0a35e,#e0665c 45%,#8a352e);
+  color:#fff2da; border:1px solid #8a352e; text-shadow:0 1px 2px rgba(0,0,0,.4);
+  box-shadow:0 5px 0 #7a2d26, 0 8px 24px rgba(224,102,92,.4), inset 0 1px 0 rgba(255,255,255,.4);
+}
+.endturn-btn:hover{box-shadow:0 5px 0 #7a2d26, 0 10px 30px rgba(224,102,92,.55), inset 0 1px 0 rgba(255,255,255,.45);}
+.pile-chip{
+  min-width:64px; text-align:center; font-size:12px; color:var(--muted);
+  background:linear-gradient(180deg,#232a56,#161c40); border:1px solid var(--line);
+  border-radius:10px; padding:7px 10px;
+}
+.pile-chip b{color:var(--gold-hi); font-size:16px; display:block;}
+.battle-tip{text-align:center; font-size:13px; color:var(--muted); margin:2px 0;}
+.taylor-btn{
+  border:1px solid var(--purple); color:#d9c8ff; font-weight:700; cursor:pointer;
+  background:linear-gradient(180deg,rgba(90,70,150,.5),rgba(40,30,80,.6));
+  box-shadow:0 0 16px rgba(169,143,216,.3);
+}
+.taylor-btn:hover{box-shadow:0 0 24px rgba(169,143,216,.55);}
+
+/* ---------- 跳字 ---------- */
+.float-dmg{
+  position:absolute; font-weight:900; font-size:28px; z-index:40; pointer-events:none;
+  color:#ff9d8f; text-shadow:0 2px 0 #6b1f18, 0 0 14px rgba(224,102,92,.6);
+  animation:floatUp .95s cubic-bezier(.2,.7,.3,1) forwards; font-family:var(--disp);
+}
+.float-dmg.block{color:#9cc8ff; text-shadow:0 2px 0 #23486b, 0 0 14px rgba(123,167,222,.6);}
+.float-dmg.heal{color:#a7e59f; text-shadow:0 2px 0 #2c5c28, 0 0 14px rgba(142,201,138,.6);}
+.float-dmg.buff{color:#d9c8ff; text-shadow:0 2px 0 #3a2c5c, 0 0 14px rgba(169,143,216,.6);}
+@keyframes floatUp{0%{opacity:0; transform:translateY(8px) scale(.5);}15%{opacity:1; transform:translateY(0) scale(1.25);}30%{transform:translateY(-6px) scale(1);}100%{opacity:0; transform:translateY(-52px) scale(.9);}}
+
+/* ---------- 弹层 ---------- */
+.overlay{
+  position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center;
+  background:rgba(6,8,20,.68); backdrop-filter:blur(3px); padding:16px;
+  animation:veilIn .3s ease;
+}
+@keyframes veilIn{from{opacity:0;}to{opacity:1;}}
+.modal{
+  background:linear-gradient(180deg,#1a2144,#12173a);
+  border:1px solid var(--line-2); border-radius:20px;
+  max-width:660px; width:100%; max-height:92vh; overflow:auto; padding:24px;
+  text-align:center; box-shadow:0 24px 70px rgba(0,0,0,.7), inset 0 1px 0 rgba(232,197,106,.2);
+  animation:modalIn .35s cubic-bezier(.2,.9,.3,1.2);
+}
+@keyframes modalIn{from{opacity:0; transform:scale(.9) translateY(16px);}to{opacity:1; transform:none;}}
+.modal h2{color:var(--gold-hi); font-size:24px;}
+/* 识句打字机 */
+.tw-line{font-family:var(--disp); letter-spacing:.18em; font-size:14px; color:var(--muted); min-height:20px;}
+.tw-line::after{content:'▍'; color:var(--gold); animation:blink 1s steps(1) infinite;}
+@keyframes blink{50%{opacity:0;}}
+.reveal{opacity:1 !important; animation:revealIn .5s ease both;} /* opacity 用 !important 兜底：后台标签动画冻结时也保证可见 */
+@keyframes revealIn{from{opacity:0; transform:translateY(10px);}to{opacity:1; transform:none;}}
+.pre-reveal{opacity:0;}
+.sentence-card{
+  background:linear-gradient(180deg,#f7efdd,#e8dcc0); color:#3a3049;
+  border-radius:14px; padding:14px 18px; margin:10px auto; max-width:520px;
+  border:1px solid #8a6a24; box-shadow:0 6px 20px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.5);
+  font-size:21px; line-height:1.6;
+}
+.sentence-card.wordcard{font-size:36px; font-weight:800; letter-spacing:.06em; padding:18px;}   /* 单词图卡：没有句子的词直接考单词 */
+.hl{
+  background:linear-gradient(transparent 55%, rgba(255,214,90,.95) 55%);
+  padding:0 3px; border-radius:4px; font-weight:800; color:#4a3a14;
+}
+.hint-medal{
+  font-size:60px; width:104px; height:104px; line-height:104px; margin:10px auto;
+  background:radial-gradient(circle at 34% 28%, #2c3569, #131a3c 75%);
+  border-radius:50%; border:2px solid rgba(232,197,106,.35);
+  box-shadow:0 8px 24px rgba(0,0,0,.5), 0 0 20px rgba(232,197,106,.18);
+}
+.q-title{color:var(--gold-hi); font-size:15px; margin:8px 0 12px;}
+.opts{display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin:12px 0;}
+.opt{
+  min-width:120px; padding:13px 22px; font-size:18px; font-family:var(--disp); letter-spacing:.05em;
+  background:linear-gradient(180deg,#3a437c,#232a56);
+  border:1.5px solid rgba(232,197,106,.35); border-radius:14px; color:var(--ink);
+  box-shadow:0 4px 0 rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.opt:hover{border-color:var(--gold); filter:brightness(1.2);}
+.opt:active{transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.4);}
+.opt.right{background:linear-gradient(180deg,#a4d99b,#5d9a58); color:#12290f; border-color:#4a7d44; animation:popIn .4s cubic-bezier(.2,.9,.3,1.4);}
+.opt.dead{animation:crumble .55s ease forwards; pointer-events:none;}
+@keyframes popIn{0%{transform:scale(.7);}60%{transform:scale(1.12);}100%{transform:scale(1);}}
+@keyframes crumble{0%{opacity:.9;}100%{opacity:.15; transform:translateY(14px) rotate(6deg); filter:grayscale(1);}}
+.quiz-said{font-size:14px; color:var(--gold-hi); min-height:20px; margin-top:8px;}
+
+/* ---------- 塔之语 ---------- */
+.dark-veil{
+  position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(80% 70% at 50% 40%, rgba(40,30,80,.85), rgba(5,6,16,.94));
+  padding:16px; animation:veilIn .4s ease;
+}
+.mic-btn{
+  width:96px; height:96px; border-radius:50%; font-size:38px; padding:0; position:relative;
+  background:radial-gradient(circle at 34% 28%, #b48ad6, #7d55b8 60%, #45306b);
+  border:2px solid rgba(232,197,106,.5); color:#fff;
+  box-shadow:0 0 30px rgba(169,143,216,.5), inset 0 2px 8px rgba(255,255,255,.25);
+}
+.mic-btn.listening{animation:micPulse 1.1s ease-in-out infinite;}
+@keyframes micPulse{0%,100%{box-shadow:0 0 18px rgba(224,102,92,.5), inset 0 2px 8px rgba(255,255,255,.25);}50%{box-shadow:0 0 46px rgba(224,102,92,.9), inset 0 2px 8px rgba(255,255,255,.35);}}
+.mic-wrap{display:flex; flex-direction:column; align-items:center; gap:6px;}
+.mic-wrap .lbl{font-size:13px; color:var(--muted);}
+
+/* ---------- 选牌放大 ---------- */
+.spotlight{position:relative;}
+.spotlight::before{
+  content:''; position:absolute; left:50%; top:40%; width:380px; height:380px; transform:translate(-50%,-50%);
+  background:radial-gradient(circle, rgba(232,197,106,.22), transparent 65%); pointer-events:none;
+}
+.card-zoom .card{transform:scale(1.22); margin:16px 0 22px; width:150px; --r:0deg; --y:0px;}
+
+/* ---------- 宝箱/休息 ---------- */
+.chest-art{font-size:80px; filter:drop-shadow(0 10px 26px rgba(232,197,106,.4)); animation:chestIn .7s cubic-bezier(.2,.9,.3,1.4);}
+@keyframes chestIn{0%{transform:scale(.3) rotate(-10deg); opacity:0;}60%{transform:scale(1.15) rotate(3deg);}100%{transform:scale(1);}}
+.rays{
+  position:absolute; left:50%; top:34%; width:340px; height:340px; transform:translate(-50%,-50%);
+  background:repeating-conic-gradient(rgba(232,197,106,.12) 0 9deg, transparent 9deg 22deg);
+  border-radius:50%; animation:spin 14s linear infinite; pointer-events:none;
+}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg);}}
+.campfire{font-size:64px; display:inline-block; animation:flicker 1.6s ease-in-out infinite; transform-origin:bottom center;}
+@keyframes flicker{0%,100%{transform:scale(1) rotate(-2deg);}30%{transform:scale(1.08) rotate(2deg);}60%{transform:scale(.96) rotate(-1deg);}}
+
+/* ---------- 回合横幅 ---------- */
+.banner{
+  position:fixed; left:0; right:0; top:38%; z-index:200; text-align:center; pointer-events:none;
+}
+.banner .inner{
+  display:inline-block; font-family:var(--disp); font-size:40px; letter-spacing:.2em;
+  padding:14px 60px; color:var(--gold-hi);
+  background:linear-gradient(90deg, transparent, rgba(10,13,30,.92) 18%, rgba(10,13,30,.92) 82%, transparent);
+  border-top:1px solid var(--line-2); border-bottom:1px solid var(--line-2);
+  text-shadow:0 0 24px rgba(232,197,106,.6);
+  animation:bannerIn 1s cubic-bezier(.2,.8,.3,1) forwards;
+}
+.banner.foe .inner{color:#ffb3a8; text-shadow:0 0 24px rgba(224,102,92,.6);}
+@keyframes bannerIn{0%{opacity:0; letter-spacing:.9em;}18%{opacity:1; letter-spacing:.2em;}78%{opacity:1;}100%{opacity:0; letter-spacing:.35em;}}
+
+/* ---------- 受击红闪 ---------- */
+#hit-flash{position:fixed; inset:0; z-index:90; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center, transparent 55%, rgba(200,40,30,.45));}
+#hit-flash.on{animation:hflash .4s ease;}
+@keyframes hflash{0%{opacity:1;}100%{opacity:0;}}
+
+/* ---------- 结算 ---------- */
+.word-chips{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:14px 0;}
+.word-chip{
+  background:linear-gradient(180deg,#2c3569,#1a2148); border:1px solid var(--line);
+  border-radius:14px; padding:8px 14px; font-size:15px; cursor:pointer;
+  box-shadow:0 3px 10px rgba(0,0,0,.35); transition:transform .12s;
+}
+.word-chip:hover{transform:translateY(-3px); border-color:var(--gold);}
+.word-chip small{color:var(--muted); font-size:11px; margin-left:4px;}
+.word-chips.dim .word-chip{opacity:.55; font-size:13px; padding:6px 10px;}
+.trophy{font-size:78px; filter:drop-shadow(0 10px 30px rgba(232,197,106,.5)); animation:popIn .7s cubic-bezier(.2,.9,.3,1.4);}
+.stat-row{display:flex; gap:14px; justify-content:center; flex-wrap:wrap;}
+.stat-box{
+  min-width:110px; padding:12px 16px; border-radius:14px; text-align:center;
+  background:linear-gradient(180deg,#232a56,#161c40); border:1px solid var(--line);
+}
+.stat-box b{display:block; font-size:24px; font-family:var(--disp); color:var(--gold-hi);}
+.stat-box span{font-size:12px; color:var(--muted);}
+
+/* ---------- 序章步骤点 ---------- */
+.pro-dots{margin-top:12px; display:flex; gap:8px; justify-content:center;}
+.pro-dots i{width:8px; height:8px; border-radius:50%; background:rgba(232,197,106,.25);}
+.pro-dots i.on{background:var(--gold); box-shadow:0 0 8px rgba(232,197,106,.6);}
+.prologue-step{font-size:15.5px; line-height:2; text-align:left; color:#d6d2e8;}
+.prologue-step b{color:var(--gold-hi);}
+.deck-list{display:flex; flex-wrap:wrap; gap:12px; justify-content:center; max-height:56vh; overflow:auto; padding:6px;}
+.deck-list .card{width:118px; min-height:166px; --r:0deg; --y:0px;}
+.deck-list .card .art{width:60px; height:60px; line-height:60px; font-size:36px;}
+
+.toast{
+  position:fixed; left:50%; top:13%; transform:translateX(-50%); z-index:250;
+  background:linear-gradient(180deg,rgba(30,37,74,.95),rgba(14,18,40,.95));
+  border:1px solid var(--line-2); color:var(--gold-hi); padding:11px 22px; border-radius:14px;
+  font-size:15px; pointer-events:none; box-shadow:0 10px 30px rgba(0,0,0,.5);
+  animation:toastIn .3s cubic-bezier(.2,.9,.3,1.3);
+}
+@keyframes toastIn{from{opacity:0; transform:translateX(-50%) translateY(-14px);}to{opacity:1; transform:translateX(-50%);}}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:560px){
+  #app{padding:10px 8px 24px;}
+  .card{width:106px; min-height:158px;} .card .art{width:56px; height:56px; line-height:56px; font-size:34px; margin:12px 0 4px;}
+  .hand{gap:0; min-height:172px;} .hand .card{margin:0 -10px;}
+  .papyrus{height:min(720px, calc(100vh - 116px)); height:min(720px, calc(100dvh - 116px));}
+  .papy-head{padding:12px 74px 4px 16px;}
+  .papy-title{font-size:26px;} .papy-sub{font-size:14px;}
+  .compass{width:60px; height:60px; right:10px; top:10px; font-size:36px;}
+  .papy-view{margin:2px 6px 0;}
+  .mnode{width:34px; height:34px; padding:4px; font-size:21px; border-width:1.5px;} .mnode.t-boss{width:48px; height:48px; padding:5px; font-size:30px;}
+  .xboss{width:74px; height:74px;}
+  .pawn{width:28px; height:28px; font-size:17px; margin:-26px 0 0 18px;}
+  .papy-legend{gap:2px 10px; font-size:14px; padding-bottom:10px;} .papy-legend i{width:16px; height:16px; font-size:14px;}
+  .modal{padding:16px;} .sentence-card{font-size:17px;}
+  .logo-cn{font-size:44px;} .banner .inner{font-size:26px; padding:10px 34px;}
+  .energy-orb{width:54px; height:54px; font-size:17px;}
+  .endturn-btn{font-size:15px; padding:12px 18px;}
+}
 </style>
 </head>
 <body>
+
+<!-- 塔影（SVG 剪影） -->
+<svg id="bg-tower" viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="twr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#232c5e"/><stop offset="1" stop-color="#0c1026"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#twr)">
+    <rect x="430" y="150" width="40" height="270"/>
+    <rect x="418" y="128" width="64" height="26"/>
+    <rect x="426" y="112" width="48" height="18"/>
+    <rect x="436" y="96" width="28" height="18"/>
+    <polygon points="450,52 466,96 434,96"/>
+    <rect x="300" y="300" width="70" height="120"/>
+    <rect x="530" y="300" width="70" height="120"/>
+    <rect x="140" y="360" width="60" height="60"/>
+    <rect x="700" y="360" width="60" height="60"/>
+  </g>
+  <g fill="#ffe9b0" opacity=".8">
+    <rect x="444" y="180" width="5" height="8"><animate attributeName="opacity" values="1;.2;1" dur="3s" repeatCount="indefinite"/></rect>
+    <rect x="452" y="230" width="5" height="8"><animate attributeName="opacity" values=".3;1;.3" dur="4s" repeatCount="indefinite"/></rect>
+    <rect x="446" y="280" width="5" height="8"><animate attributeName="opacity" values="1;.4;1" dur="5s" repeatCount="indefinite"/></rect>
+    <rect x="452" y="330" width="5" height="8"><animate attributeName="opacity" values=".4;1;.4" dur="3.5s" repeatCount="indefinite"/></rect>
+  </g>
+</svg>
+
+<canvas id="fx"></canvas>
 <div id="app"></div>
+<canvas id="fx-top"></canvas>
+<div id="hit-flash"></div>
 
 <script>
 /* =========================================================
-   巴别塔 Babel Tower · 第一版 Demo（MVP 垂直切片）
-   依据《Babel Tower-项目文档 v0.4》：1 角色（生物学家）+ 序章 + 1 层地图
-   （敌人/精英/宝箱/休息/Boss）+ 战斗核心循环 + 机制一识句 + 机制二塔之语
-   + 机制三选牌学习；零基础 L0/L1 词库；纯前端单文件。
+   巴别塔 Babel Tower · Demo（v2 视觉重做）
+   逻辑引擎与 v1 一致；表现层：暗夜塔主题 + 动效 + WebAudio 音效
    ========================================================= */
 
-/* ---------- 词库（生物学家领域 · L1 基础单词） ---------- */
+/* ---------- 词库（生物学家领域 · L1） ---------- */
 const WORDS = {
   cat:['猫','🐈'], dog:['狗','🐕'], bird:['鸟','🐦'], fish:['鱼','🐟'],
   tree:['树','🌳'], flower:['花','🌸'], fox:['狐','🦊'], bear:['熊','🐻'],
@@ -150,11 +540,40 @@ const WORDS = {
   deer:['鹿','🦌'], duck:['鸭','🦆'], whale:['鲸','🐳'], mouse:['鼠','🐭'],
   leaf:['叶','🍃'], seed:['种子','🌱'], grass:['草','🌿'], mushroom:['蘑菇','🍄'],
 };
+const RELICS = {
+  Feather:{emoji:'🪶', en:'Feather', zh:'轻羽', desc:'每回合第一张攻击牌伤害 +2'},
+  Honey:  {emoji:'🍯', en:'Honey', zh:'蜜糖', desc:'休息时额外回复 5 点生命'},
+  Herb:   {emoji:'🌿', en:'Herb', zh:'草药', desc:'每场战斗开始时获得 4 点护盾'},
+};
 const wordZh = w => (WORDS[w] ? WORDS[w][0] : (RELICS[w] ? RELICS[w].zh : w));
 const wordEmoji = w => (WORDS[w] ? WORDS[w][1] : (RELICS[w] ? RELICS[w].emoji : '📘'));
-/* 注意：RELICS 声明在下方，此处的兜底在调用时才求值，无需提前引用 */
 
-/* ---------- 识句题库（按节点分池，v1.1：各节点文本相互独立） ---------- */
+/* ---------- 生词本（跨局保存）：答错的词自动收录，之后优先再考；连续答对 2 次算掌握 ---------- */
+const BOOK = (() => {
+  const KEY = 'babel.wordbook.v1';
+  let data = { words:{}, mastered:{} };        // words: 待复习 {zh, streak, wrong, last}；mastered: 已掌握 {zh}
+  try{ const raw = localStorage.getItem(KEY); if(raw) data = Object.assign(data, JSON.parse(raw)); }catch(e){}
+  const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){} };
+  return {
+    active: () => Object.keys(data.words),
+    mastered: () => Object.keys(data.mastered),
+    get: w => data.words[w] || data.mastered[w],
+    save,
+    wrong(w){                                              // 答错或跳过：收录，进度清零
+      delete data.mastered[w];
+      const e = data.words[w] || { zh:wordZh(w), streak:0, wrong:0 };
+      e.wrong++; e.streak = 0; e.last = Date.now(); data.words[w] = e; save();
+    },
+    right(w){                                              // 答对：连对 2 次移入“已掌握”
+      const e = data.words[w]; if(!e) return null;
+      e.streak++; e.last = Date.now();
+      if(e.streak >= 2){ data.mastered[w] = { zh:e.zh }; delete data.words[w]; save(); return 'mastered'; }
+      save(); return 'progress';
+    },
+  };
+})();
+
+/* ---------- 识句题库（按节点分池） ---------- */
 const SENT_POOLS = {
   enemy:[
     {s:'The cat sleeps in the sun.', w:'cat', img:'🐈'},
@@ -163,15 +582,26 @@ const SENT_POOLS = {
     {s:'A frog sits on a leaf.', w:'frog', img:'🐸'},
     {s:'The bee flies to the flower.', w:'bee', img:'🐝'},
     {s:'A fish swims in the river.', w:'fish', img:'🐟'},
+    {s:'A fox hides in the tall grass.', w:'fox', img:'🦊'},
+    {s:'The owl wakes up at night.', w:'owl', img:'🦉'},
+    {s:'A rabbit jumps over the log.', w:'rabbit', img:'🐇'},
+    {s:'The ant carries a heavy seed.', w:'ant', img:'🐜'},
+    {s:'A deer runs through the trees.', w:'deer', img:'🦌'},
+    {s:'The duck swims with her babies.', w:'duck', img:'🦆'},
+    {s:'A mouse hides under a leaf.', w:'mouse', img:'🐭'},
+    {s:'The mushroom grows in the dark.', w:'mushroom', img:'🍄'},
   ],
   elite:[
     {s:'The bear is big and strong.', w:'bear', img:'🐻'},
     {s:'A wolf howls at the moon.', w:'wolf', img:'🐺'},
     {s:'The snake moves without legs.', w:'snake', img:'🐍'},
+    {s:'A lion roars in the night.', w:'lion', img:'🦁'},
+    {s:'The wolf hunts under the moon.', w:'wolf', img:'🐺'},
   ],
   boss:[
     {s:'The lion is the king of beasts.', w:'lion', img:'🦁'},
     {s:'The whale is the biggest animal.', w:'whale', img:'🐳'},
+    {s:'A bear guards the tower gate.', w:'bear', img:'🐻'},
   ],
   chest:[
     {s:'Open the box and find the seed.', w:'seed', img:'🌱'},
@@ -180,11 +610,11 @@ const SENT_POOLS = {
   rest:[
     {s:'Rest under the big tree.', w:'tree', img:'🌳'},
     {s:'The grass is soft and green.', w:'grass', img:'🌿'},
+    {s:'A green leaf falls to the ground.', w:'leaf', img:'🍃'},
   ],
 };
 
-/* ---------- 卡牌（名称即领域词表） ---------- */
-/* type: atk 攻击 / def 防御 / skl 技能 ; up 为升级后数值 */
+/* ---------- 卡牌 ---------- */
 const CARDS = {
   Cat:  {en:'Cat', zh:'猫爪', emoji:'🐈', type:'atk', cost:1, desc:'造成 {v} 点伤害', v:6, up:9},
   Dog:  {en:'Dog', zh:'犬守', emoji:'🐕', type:'def', cost:1, desc:'获得 {v} 点护盾', v:5, up:8},
@@ -203,69 +633,222 @@ const CARDS = {
   Whale:{en:'Whale', zh:'鲸浪', emoji:'🐳', type:'atk', cost:2, desc:'造成 {v} 点伤害', v:9, up:12},
   Deer: {en:'Deer', zh:'鹿鸣', emoji:'🦌', type:'skl', cost:1, desc:'回复 {v} 点生命，获得 {v} 点护盾', v:3, up:4},
 };
-const REWARD_POOL = ['Wolf','Lion','Fox','Bear','Flower','Tree','Bird','Rabbit','Ant','Whale','Deer'];
 const CARD_POOL = ['Wolf','Lion','Fox','Bear','Flower','Tree','Bird','Rabbit','Ant','Whale','Deer'];
 const START_DECK = ['Cat','Cat','Cat','Dog','Dog','Dog','Bee','Bee','Owl','Leaf'];
 
-/* ---------- 遗物 ---------- */
-const RELICS = {
-  Feather:{emoji:'🪶', en:'Feather', zh:'轻羽', desc:'每回合第一张攻击牌伤害 +2'},
-  Honey:  {emoji:'🍯', en:'Honey', zh:'蜜糖', desc:'休息时额外回复 5 点生命'},
-  Herb:   {emoji:'🌿', en:'Herb', zh:'草药', desc:'每场战斗开始时获得 4 点护盾'},
-};
-
-/* ---------- 怪物（生物学家领域） ---------- */
-/* pattern: [ {a:攻击值} | {d:护盾} | {b:自增力量} ] 循环执行 */
+/* ---------- 怪物 ---------- */
 const MONSTERS = {
   rat:  {name:'鼠贼 Rat', emoji:'🐀', hp:14, pattern:[{a:6},{a:4}], tier:'enemy'},
   frog: {name:'蛙卫 Frog', emoji:'🐸', hp:18, pattern:[{a:5},{d:4},{a:6}], tier:'enemy'},
   moth: {name:'蛾法师 Moth', emoji:'🦋', hp:12, pattern:[{b:2},{a:5},{a:5}], tier:'enemy'},
+  boar: {name:'野猪 Boar', emoji:'🐗', hp:22, pattern:[{a:7},{b:2},{a:10}], tier:'enemy'},
+  cactus:{name:'仙人掌 Cactus', emoji:'🌵', hp:20, pattern:[{d:6},{a:8}], tier:'enemy'},
   bear: {name:'熊伯 Bear', emoji:'🐻', hp:46, pattern:[{a:9},{d:6},{a:13}], tier:'elite', gold:20},
   serpent:{name:'塔灵巨蛇 Serpent', emoji:'🐉', hp:70, pattern:[{a:8},{a:8},{d:8},{a:15}], tier:'boss', gold:50},
 };
-const ENEMY_POOL = ['rat','frog','moth'];
+const ENEMY_POOL = ['rat','frog','moth','boar','cactus'];
 
-/* ---------- 地图（1 层，固定布局，五类节点） ---------- */
-const MAP_NODES = [
-  {id:'start', type:'start', row:0, emoji:'🚩', label:'起点'},
-  {id:'e1', type:'enemy', row:1, emoji:'🐀', label:'敌人'},
-  {id:'e2', type:'enemy', row:1, emoji:'🐸', label:'敌人'},
-  {id:'c1', type:'chest', row:2, emoji:'🎁', label:'宝箱'},
-  {id:'e3', type:'enemy', row:2, emoji:'🦋', label:'敌人'},
-  {id:'r1', type:'rest', row:3, emoji:'🔥', label:'休息'},
-  {id:'e4', type:'enemy', row:3, emoji:'🐺', label:'敌人'},
-  {id:'el1', type:'elite', row:4, emoji:'🐻', label:'精英'},
-  {id:'boss', type:'boss', row:5, emoji:'🐉', label:'关底'},
-];
-const MAP_EDGES = {
-  start:['e1','e2'], e1:['c1','e3'], e2:['e3'],
-  c1:['r1'], e3:['r1','e4'], r1:['el1'], e4:['el1'], el1:['boss'],
+/* ---------- 美术资源槽：同名 PNG 放进 assets/map/ 就自动替换 emoji 占位 ----------
+   节点图：enemy / elite / chest / rest / unknown / boss（256×256 透明底 PNG，boss 可到 320）
+   可选：compass.png（罗盘 256×256）、pawn.png（玩家标记 128×128）                    */
+const ART = {};
+function hasArt(src){
+  if(!(src in ART)){
+    ART[src] = false;
+    const im = new Image();
+    im.onload = () => { ART[src] = true; if(S.screen !== 'title') render(); };
+    im.src = src;
+  }
+  return ART[src];
+}
+const NODE_ART = {
+  enemy:{label:'敌人', emoji:'⚔️'}, elite:{label:'精英', emoji:'👹'}, chest:{label:'宝箱', emoji:'🎁'},
+  rest:{label:'休息', emoji:'🔥'}, unknown:{label:'未知', emoji:'❓'}, boss:{label:'关底', emoji:'☠️'},
 };
+const nodeArt = t => hasArt(`assets/map/${t}.png`) ? `<img src="assets/map/${t}.png" alt="">` : NODE_ART[t].emoji;
 
-/* ---------- 序章（教学） ---------- */
+/* ---------- 路线图生成（同杀戮尖塔：多条随机游走的路径叠成一张分岔路线图） ---------- */
+const MAP_W = 7, MAP_H = 11, MAP_PATHS = 6;        // 7 列 × 11 层 + 塔顶 Boss，6 条路径
+/* 各层节点类型权重（自下而上）；第 4 层必为宝箱，第 7、10 层必为休息 */
+const ROW_TYPES = [
+  {enemy:1}, {enemy:.9, unknown:.1}, {enemy:.6, unknown:.4},
+  {chest:1},
+  {enemy:.45, unknown:.25, elite:.3}, {enemy:.4, unknown:.3, elite:.3},
+  {rest:1},
+  {enemy:.45, unknown:.35, elite:.2}, {enemy:.45, unknown:.3, elite:.25},
+  {rest:1},
+  {enemy:.6, unknown:.4},
+];
+const hash = s => { let h = 7; for(const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); };
+function generateMap(){
+  const edges = {}, used = new Set(), starts = new Set();
+  const key = (c, r) => c + ',' + r;
+  for(let p = 0; p < MAP_PATHS; p++){
+    let c = Math.floor(Math.random() * MAP_W);
+    while(starts.has(c)) c = (c + 1) % MAP_W;                // 各路径起点错开：开局就有多个岔路
+    starts.add(c); used.add(key(c, 0));
+    for(let r = 1; r < MAP_H; r++){
+      const opts = [-1, 0, 1].map(d => c + d).filter(x => x >= 0 && x < MAP_W)
+        .filter(x => x === c || !((edges[key(x, r - 1)] || []).includes(key(c, r))));   // 不与已有的路交叉
+      const moves = opts.filter(x => x !== c);
+      const next = moves.length && Math.random() < .7 ? pick(moves) : (opts.includes(c) ? c : pick(moves));
+      (edges[key(c, r - 1)] = edges[key(c, r - 1)] || []).push(key(next, r));
+      used.add(key(next, r)); c = next;
+    }
+  }
+  const nodes = [], byId = {};
+  used.forEach(k => {
+    const [c, r] = k.split(',').map(Number);
+    const w = ROW_TYPES[r], ks = Object.keys(w);
+    let x = Math.random(), type = ks[0];
+    for(const t of ks){ if((x -= w[t]) < 0){ type = t; break; } }
+    byId[k] = { id:k, c, r, x:(c + .5) / MAP_W * 100, type, resolved:null };
+    nodes.push(byId[k]);
+  });
+  nodes.forEach(nd => { if(nd.r === MAP_H - 1) (edges[nd.id] = edges[nd.id] || []).push('B'); });   // 顶层全部通向 Boss
+  byId.B = { id:'B', c:(MAP_W - 1) / 2, r:MAP_H, x:50, type:'boss', resolved:null };
+  nodes.push(byId.B);
+  return { nodes, byId, edges, first: nodes.filter(nd => nd.r === 0).map(nd => nd.id).sort() };
+}
+
+/* ---------- 序章 ---------- */
 const PROLOGUE = [
-  {t:'🗿 巴别塔的传说', d:'很久以前，人们说着相同的语言，合力建起一座高塔。塔尖传来的消息突然断绝——人们从此听不懂彼此的言语，高塔沦为神话。<br>数千年后，<b>你</b>捡到了一本描绘这座塔的书，回到塔底，一探究竟。'},
-  {t:'🗺️ 在地图上前进', d:'点击<b>发亮的节点</b>前进。每条路都不同：敌人 🐀、宝箱 🎁、休息 🔥、精英 🐻，最后是关底巨蛇 🐉。'},
-  {t:'⚔️ 战斗：像杀戮尖塔一样', d:'每回合 <b>3 点能量</b>，抽 5 张牌。点击卡牌打出（攻击/防御/技能），注意敌人头上的<b>意图</b>，随时点「结束回合」。卡牌效果全用<b>图标 + 中文</b>表达，零基础也能玩。'},
-  {t:'📖 学英语：塔的三种低语', d:'① <b>识句</b>：进入节点时塔会展示英语句子——答对有奖励，答错无惩罚（错误选项会消失）。<br>② <b>塔之语</b>：识句后可跟读句子，开口就有奖励！<br>③ <b>选牌学习</b>：拿卡时认一认卡上的单词。'},
+  {t:'📜 巴别塔的传说', d:'很久以前，人们说着相同的语言，合力建起一座高塔。塔尖传来的消息突然断绝——人们从此听不懂彼此的言语，高塔沦为神话。<br>数千年后，<b>你</b>捡到了一本描绘这座塔的书，回到塔底，一探究竟。'},
+  {t:'🗺️ 在地图上前进', d:'莎草纸上画着许多条<b>岔路</b>，每局都不一样。点击<b>发光的节点</b>前进：⚔️ 是战斗（战前不知道会遇上谁）、🎁 宝箱、🔥 休息、👹 精英、❓ 未知，沿着路一直走到塔顶的 ☠️。'},
+  {t:'⚔️ 战斗：像杀戮尖塔一样', d:'每回合 <b>3 点能量</b>，抽 5 张牌。点击卡牌打出（攻击/防御/技能），注意敌人头上的<b>意图</b>。卡牌效果全用<b>图标 + 中文</b>表达，零基础也能玩。'},
+  {t:'📖 学英语：塔的三种低语', d:'① <b>识句</b>：进入节点时塔会展示英语句子——答对有奖励，答错无惩罚（错误选项会碎裂消失）。<br>② <b>塔之语</b>：识句后可跟读句子，开口就有奖励！<br>③ <b>选牌学习</b>：拿卡时认一认卡上的单词。'},
 ];
 
-/* =========================================================
-   游戏状态
-   ========================================================= */
+/* ---------- 音效（WebAudio 合成，无外部资源） ---------- */
+const SFX = (() => {
+  let ctx = null;
+  const ac = () => {
+    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+    return ctx;
+  };
+  function tone(f, t, dur, type='sine', vol=.2, slide=0){
+    const c = ac(); if (!c || S.mute) return;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, c.currentTime + t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), c.currentTime + t + dur);
+    g.gain.setValueAtTime(vol, c.currentTime + t);
+    g.gain.exponentialRampToValueAtTime(.001, c.currentTime + t + dur);
+    o.connect(g).connect(c.destination);
+    o.start(c.currentTime + t); o.stop(c.currentTime + t + dur + .02);
+  }
+  function noise(dur=.15, vol=.25, freq=900){
+    const c = ac(); if (!c || S.mute) return;
+    const b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1) * (1 - i/d.length);
+    const s = c.createBufferSource(); s.buffer = b;
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+    const g = c.createGain(); g.gain.value = vol;
+    s.connect(f).connect(g).connect(c.destination); s.start();
+  }
+  return {
+    init: ac,
+    click:()=>tone(700,0,.05,'sine',.1),
+    card:()=>{ tone(520,0,.09,'triangle',.16,-220); noise(.07,.08,1400); },
+    hit:()=>{ tone(150,0,.16,'square',.2,-60); noise(.11,.28); },
+    block:()=>{ tone(1080,0,.07,'square',.09); tone(860,.05,.09,'square',.07); },
+    heal:()=>{ tone(660,0,.12,'sine',.14); tone(880,.1,.16,'sine',.14); },
+    good:()=>{ tone(523,0,.11,'sine',.17); tone(659,.09,.11,'sine',.17); tone(784,.18,.2,'sine',.17); },
+    bad:()=>tone(190,0,.22,'sawtooth',.13,-70),
+    coin:()=>{ tone(1319,0,.06,'square',.1); tone(1568,.07,.11,'square',.1); },
+    win:()=>{ [523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.24,'triangle',.18)); },
+    lose:()=>{ [392,330,262].forEach((f,i)=>tone(f,i*.17,.3,'sine',.16)); },
+    boss:()=>{ tone(75,0,.7,'sawtooth',.22,35); noise(.45,.12,500); },
+    buff:()=>{ tone(440,0,.1,'triangle',.14); tone(660,.08,.14,'triangle',.14); },
+  };
+})();
+document.addEventListener('pointerdown', () => SFX.init(), { once:true });
+document.addEventListener('click', e => { if (e.target.closest('button')) SFX.click(); }, true);
+
+/* ---------- 粒子引擎（背景萤火 + 前景爆发） ---------- */
+const FX = (() => {
+  const bg = document.getElementById('fx'), top = document.getElementById('fx-top');
+  const bctx = bg.getContext('2d'), tctx = top.getContext('2d');
+  let stars = [], motes = [], bursts = [];
+  const DPR = Math.min(devicePixelRatio || 1, 2);
+  function resize(){
+    [bg, top].forEach(c => {
+      c.width = innerWidth * DPR; c.height = innerHeight * DPR;
+      c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px';
+      c.getContext('2d').setTransform(DPR, 0, 0, DPR, 0, 0);
+    });
+    stars = Array.from({length:90}, () => ({
+      x: Math.random()*innerWidth, y: Math.random()*innerHeight*.9,
+      r: Math.random()*1.2 + .3, p: Math.random()*Math.PI*2, sp: Math.random()*.9 + .4,
+    }));
+  }
+  function seedMotes(){
+    motes = Array.from({length:26}, () => ({
+      x: Math.random()*innerWidth, y: Math.random()*innerHeight,
+      v: Math.random()*.3 + .08, r: Math.random()*2 + .8,
+      c: Math.random() < .65 ? '232,197,106' : '140,165,235',
+      p: Math.random()*6.28,
+    }));
+  }
+  function burst(x, y, palette, n=22, power=5){
+    for (let i=0;i<n;i++){
+      const a = Math.random()*Math.PI*2, v = Math.random()*power + 1.5;
+      bursts.push({ x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v - 2,
+        life: 1, decay: Math.random()*.015 + .012,
+        r: Math.random()*3 + 1.5,
+        c: palette[Math.random()*palette.length | 0] });
+    }
+  }
+  function tick(){
+    const w = innerWidth, h = innerHeight;
+    // 背景
+    bctx.clearRect(0, 0, w, h);
+    const t = performance.now()/1000;
+    for (const s of stars){
+      const tw = .3 + .7 * Math.abs(Math.sin(s.p + t * s.sp));
+      bctx.fillStyle = `rgba(220,228,255,${tw * .8})`;
+      bctx.beginPath(); bctx.arc(s.x, s.y, s.r, 0, 6.29); bctx.fill();
+    }
+    for (const m of motes){
+      m.y -= m.v; m.x += Math.sin(t + m.p) * .18;
+      if (m.y < -8){ m.y = h + 8; m.x = Math.random()*w; }
+      const glow = .35 + .3 * Math.sin(t*2 + m.p);
+      bctx.fillStyle = `rgba(${m.c},${glow})`;
+      bctx.beginPath(); bctx.arc(m.x, m.y, m.r, 0, 6.29); bctx.fill();
+      bctx.fillStyle = `rgba(${m.c},${glow*.15})`;
+      bctx.beginPath(); bctx.arc(m.x, m.y, m.r*3.5, 0, 6.29); bctx.fill();
+    }
+    // 前景爆发
+    tctx.clearRect(0, 0, w, h);
+    bursts = bursts.filter(p => p.life > 0);
+    for (const p of bursts){
+      p.x += p.vx; p.y += p.vy; p.vy += .16; p.vx *= .985; p.life -= p.decay;
+      tctx.fillStyle = `rgba(${p.c},${Math.max(0, p.life)})`;
+      tctx.beginPath(); tctx.arc(p.x, p.y, Math.max(.1, p.r * p.life), 0, 6.29); tctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  addEventListener('resize', resize);
+  resize(); seedMotes(); tick();
+  return { burst };
+})();
+const GOLD_BURST = ['232,197,106','255,233,176','255,255,255'];
+const RED_BURST = ['255,157,143','224,102,92','255,255,255'];
+const PURPLE_BURST = ['169,143,216','217,200,255','255,255,255'];
+
+/* ---------- 游戏状态 ---------- */
 const S = {
-  screen:'title',          // title / map / battle / rest / chest / end
+  screen:'title',
   maxHp:60, hp:60, gold:0,
-  deck:[],                 // [{key, up:boolean, id}]
-  relics:[],
-  current:'start', visited:['start'],
-  learned:new Set(),       // 本局学到的词
+  deck:[], relics:[],
+  current:null, visited:[], map:null,   // map：本局随机生成的路线图
+  learned:new Set(),
   quizStats:{ok:0, bad:0},
+  review:{seen:0, right:0, mastered:0},     // 本局的生词回归记录
   battlesWon:0,
-  // 战斗
   B:null,
-  // 序章
   prologueSeen:false, prologueStep:0,
+  mute:false,
 };
 let uid = 0;
 const newCard = (key, up=false) => ({key, up, id:++uid});
@@ -295,58 +878,70 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 function toast(msg){
   document.querySelectorAll('.toast').forEach(t=>t.remove());
   const t = document.createElement('div'); t.className='toast'; t.textContent=msg;
-  document.body.appendChild(t); setTimeout(()=>{t.style.opacity='0'; setTimeout(()=>t.remove(),450);},1600);
+  document.body.appendChild(t); setTimeout(()=>{ t.style.transition='opacity .4s'; t.style.opacity='0'; setTimeout(()=>t.remove(),450); },1700);
 }
-
-/* =========================================================
-   渲染
-   ========================================================= */
+function learn(word){ S.learned.add(word); }
+function showBanner(text, foe=false){
+  document.querySelectorAll('.banner').forEach(b=>b.remove());
+  const d = document.createElement('div');
+  d.className = 'banner' + (foe ? ' foe' : '');
+  d.innerHTML = `<div class="inner">${text}</div>`;
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(), 1050);
+}
+function hitFlash(){
+  const el = document.getElementById('hit-flash');
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+}
 function render(){
+  $app.classList.remove('screen-enter'); void $app.offsetWidth; $app.classList.add('screen-enter');
   if(S.screen==='title') return renderTitle();
-  if(S.screen==='map') return renderMap();
+  if(S.screen==='map') return renderMap(true);
   if(S.screen==='battle') return renderBattle();
   if(S.screen==='rest') return renderRest();
   if(S.screen==='chest') return renderChest();
   if(S.screen==='end') return renderEnd();
 }
+
+/* ---------- HUD ---------- */
 function hud(){
   return `<div class="hud">
-    <div class="chip">❤️ ${S.hp}/${S.maxHp}</div>
+    <div class="chip">❤️ ${S.hp}<span class="muted">/${S.maxHp}</span></div>
     <div class="chip">🪙 ${S.gold}</div>
-    <div class="chip">🂠 牌组 ${S.deck.length}</div>
-    <div class="chip" style="cursor:pointer" onclick="showDeck()">👀 看牌组</div>
+    <div class="chip btn" onclick="showDeck()" title="查看牌组">🂠 ${S.deck.length}</div>
     ${S.relics.map(r=>`<div class="chip" title="${RELICS[r].en}: ${RELICS[r].desc}">${RELICS[r].emoji} ${RELICS[r].zh}</div>`).join('')}
     <div class="spacer"></div>
-    <div class="chip">📖 已学 ${S.learned.size} 词</div>
+    <div class="chip" title="本局答对过的词">📖 ${S.learned.size}</div>
+    <div class="chip btn" onclick="showWordBook()" title="生词本：答错的词会自动收录，之后优先再考">📕 ${BOOK.active().length}</div>
+    <div class="chip btn" onclick="toggleMute()" title="音效开关">${S.mute?'🔇':'🔊'}</div>
   </div>`;
 }
-function learn(word){ S.learned.add(word); }
+function toggleMute(){ S.mute = !S.mute; render(); }
 
 /* ---------- 标题页 ---------- */
 function renderTitle(){
   $app.innerHTML = `
-  <div class="title-page">
-    <div class="title-tower">🗼🦁🐍🌳</div>
-    <h1>巴别塔 · Babel Tower</h1>
-    <div class="title-sub">A ROGUELIKE ENGLISH TOWER</div>
-    <p class="muted" style="margin-top:18px">一款杀戮尖塔式卡牌爬塔 · 英语零起点学习游戏</p>
-    <p style="margin:6px 0 22px"><span class="tag">第一版 Demo</span><span class="tag">角色：生物学家 🌼</span><span class="tag">约 8 分钟一局</span></p>
-    <button class="primary" style="font-size:18px; padding:14px 40px" onclick="startRun()">开始爬塔 ▶</button>
-    <p class="footer-note">师生共创项目 · 依据《Babel Tower-项目文档 v0.4》MVP 垂直切片制作</p>
+  <div class="title-page screen-enter">
+    <div class="logo-tower">🏰</div>
+    <div class="logo-cn">巴别塔</div>
+    <div class="logo-en">BABEL · TOWER</div>
+    <div class="title-sub">杀戮尖塔式卡牌爬塔 · 英语零起点学习游戏</div>
+    <div><span class="tag">角色：生物学家 🌼</span><span class="tag">一层约 15 分钟</span><span class="tag">零基础可玩</span></div>
+    <button class="primary cta" onclick="startRun()">开始爬塔 ▶</button>
+    ${BOOK.active().length ? `<div style="margin-top:14px"><button onclick="showWordBook()">📕 生词本里有 ${BOOK.active().length} 个词待复习</button></div>` : ''}
+    <p class="footer-note">师生共创项目 · Demo v2 · 词表随正式版扩展至完整自然拼读课程</p>
   </div>`;
 }
 function startRun(){
   S.maxHp=60; S.hp=60; S.gold=0; S.deck=START_DECK.map(k=>newCard(k));
-  S.relics=[]; S.current='start'; S.visited=['start'];
-  S.learned=new Set(); S.quizStats={ok:0,bad:0}; S.battlesWon=0; S.B=null;
+  S.relics=[]; S.current=null; S.visited=[]; S.map=generateMap();
+  S.learned=new Set(); S.quizStats={ok:0,bad:0}; S.review={seen:0,right:0,mastered:0}; S.battlesWon=0; S.B=null;
   S.screen='map'; render();
   if(!S.prologueSeen) showPrologue();
 }
 
 /* ---------- 序章 ---------- */
-function showPrologue(){
-  S.prologueStep=0; renderPrologue();
-}
+function showPrologue(){ S.prologueStep=0; renderPrologue(); }
 function renderPrologue(){
   const p = PROLOGUE[S.prologueStep];
   const last = S.prologueStep===PROLOGUE.length-1;
@@ -355,9 +950,9 @@ function renderPrologue(){
     <h2>${p.t}</h2><hr class="divider">
     <div class="prologue-step">${p.d}</div><hr class="divider">
     <button class="primary" onclick="prologueNext()">${last?'开始冒险 ▶':'下一步 →'}</button>
-    <span style="display:inline-block; width:10px"></span>
-    <button onclick="document.getElementById('prologue').remove(); S.prologueSeen=true">跳过教学</button>
-    <div class="muted" style="margin-top:10px; font-size:12px">${S.prologueStep+1} / ${PROLOGUE.length}</div>
+    <span style="display:inline-block; width:12px"></span>
+    <button class="ghost" onclick="document.getElementById('prologue').remove(); S.prologueSeen=true">跳过教学</button>
+    <div class="pro-dots">${PROLOGUE.map((_,i)=>`<i class="${i===S.prologueStep?'on':''}"></i>`).join('')}</div>
   </div>`;
   document.body.appendChild(ov);
 }
@@ -368,91 +963,204 @@ function prologueNext(){
   if(S.prologueStep < PROLOGUE.length) renderPrologue();
 }
 
-/* ---------- 地图 ---------- */
-const NODE_TYPE_LABEL = {enemy:'普通战斗', elite:'精英战斗', chest:'宝箱', rest:'休息', boss:'关底 Boss'};
-function renderMap(){
-  const rows = {};
-  MAP_NODES.forEach(n=>{ (rows[n.row] = rows[n.row]||[]).push(n); });
-  const reach = MAP_EDGES[S.current]||[];
-  const mapHtml = Object.keys(rows).sort().map(r=>`
-    <div class="map-row">${rows[r].map(n=>{
-      const done = S.visited.includes(n.id) && n.id!==S.current;
-      const can = reach.includes(n.id);
-      return `<div class="node ${done?'done':''} ${can?'reachable':''} ${n.id===S.current?'current':''}"
-        ${can?`onclick="enterNode('${n.id}')"`:''} title="${NODE_TYPE_LABEL[n.type]||''}">
-        <span>${done?'✅':n.emoji}</span><span class="nlabel">${n.label}</span></div>`;
-    }).join('')}</div>`).join('');
+/* ---------- 地图：莎草纸藏宝图 ---------- */
+const reachableIds = () => [...new Set(S.current ? (S.map.edges[S.current] || []) : S.map.first)];
+function renderMap(unroll){
+  const M = S.map, reach = reachableIds();
+  const cur = S.current ? M.byId[S.current] : null;
+  const rowH = $app.clientWidth < 560 ? 58 : 66, pad = 16;
+  const yOf = nd => pad + (MAP_H - nd.r + .5) * rowH;          // 第 0 层在最底部，越往上层数越大
   $app.innerHTML = `${hud()}
-    <div class="panel">
-      <h2 style="text-align:center">🗺️ 巴别塔 · 第一层 <span class="muted" style="font-size:13px">字母与单词之地</span></h2>
-      <p class="muted" style="text-align:center; font-size:13px">点击发光的节点前进 —— 目标：击败塔顶的塔灵巨蛇 🐉</p>
-      <div class="map-wrap">${mapHtml}</div>
+    <div class="papyrus${unroll ? ' unroll' : ''}">
+      <div class="compass">${hasArt('assets/map/compass.png') ? '<img src="assets/map/compass.png" alt="">' : '🧭'}</div>
+      <div class="papy-head">
+        <div class="papy-title">巴别塔 · 第一层</div>
+        <div class="papy-sub">${cur ? '顺着朱砂红线一路向上 · 点亮蓝墨水的节点可以前进' : '莎草纸上画着许多条岔路 —— 选一个发光的节点，出发！'}</div>
+      </div>
+      <div class="papy-view">
+        <div class="papy-scroll" id="papy-scroll" onscroll="updateFades(this)">
+          <div class="papy-map" id="papy-map" style="height:${(MAP_H + 1) * rowH + pad * 2}px">
+            <svg class="xboss" style="left:${M.byId.B.x}%;top:${yOf(M.byId.B)}px" viewBox="0 0 60 60" aria-hidden="true"><path d="M10 11l40 38M50 11L10 49" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>
+            <svg class="routes" id="routes"></svg>
+            ${M.nodes.map(nd => {
+              const t = nd.resolved || nd.type, open = reach.includes(nd.id);
+              const done = S.visited.includes(nd.id) && nd.id !== S.current;
+              return `<div class="mnode t-${t}${open ? ' open' : ''}${done ? ' done' : ''}${nd.id === S.current ? ' here' : ''}"
+                style="left:${nd.x.toFixed(2)}%;top:${yOf(nd)}px" title="${NODE_ART[t].label}"
+                ${open ? `onclick="enterNode('${nd.id}')"` : ''}>${nodeArt(t)}</div>`;
+            }).join('')}
+            ${cur ? `<div class="pawn" style="left:${cur.x.toFixed(2)}%;top:${yOf(cur)}px">${hasArt('assets/map/pawn.png') ? '<img src="assets/map/pawn.png" alt="">' : '🧑‍🔬'}</div>` : ''}
+          </div>
+        </div>
+        <i class="fade-top" id="fade-top"></i><i class="fade-bot" id="fade-bot"></i>
+      </div>
+      <div class="papy-legend">${Object.keys(NODE_ART).map(t => `<span><i>${nodeArt(t)}</i>${NODE_ART[t].label}</span>`).join('')}</div>
     </div>`;
+  drawRoutes(rowH, pad);
+  if(unroll){                                               // 刚打开地图：滚到玩家所在的那一层
+    const sc = document.getElementById('papy-scroll');
+    sc.scrollTop = yOf(cur || {r:0}) - sc.clientHeight * .62;
+    updateFades(sc);
+  }
 }
+function updateFades(sc){                                    // 没滚到头就显示渐隐提示
+  const max = sc.scrollHeight - sc.clientHeight;
+  document.getElementById('fade-top').style.opacity = sc.scrollTop > 4 ? 1 : 0;
+  document.getElementById('fade-bot').style.opacity = max - sc.scrollTop > 4 ? 1 : 0;
+}
+/* 墨迹路线：褐色墨点 = 没走过的路，朱砂红 = 走过的路，流动的蓝墨水 = 现在可以走 */
+function drawRoutes(rowH, pad){
+  const box = document.getElementById('papy-map'), svg = document.getElementById('routes');
+  if(!box || !svg) return;
+  const M = S.map, w = box.clientWidth, h = box.clientHeight;
+  const px = nd => [nd.x / 100 * w, pad + (MAP_H - nd.r + .5) * rowH];
+  const trav = new Set();
+  for(let i = 1; i < S.visited.length; i++) trav.add(S.visited[i - 1] + '>' + S.visited[i]);
+  const reach = S.current ? reachableIds() : [];
+  const out = {faint:'', done:'', open:''};
+  for(const a in M.edges) for(const b of new Set(M.edges[a])){
+    const [ax, ay] = px(M.byId[a]), [bx, by] = px(M.byId[b]);
+    const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
+    const bow = (hash(a + b) % 1000 / 1000 - .5) * len * .32;     // 每条路固定一个弯度，像手画的
+    const nx = -dy / len * bow, ny = dx / len * bow;
+    const c1x = ax + dx * .32 + nx, c1y = ay + dy * .32 + ny, c2x = ax + dx * .68 + nx, c2y = ay + dy * .68 + ny;
+    const l1 = Math.hypot(c1x - ax, c1y - ay) || 1, l2 = Math.hypot(c2x - bx, c2y - by) || 1;
+    const t1 = (a === 'B' ? 27 : 19) + 6, t2 = (b === 'B' ? 27 : 19) + 6;      // 墨线从节点圆外开始
+    const sx = ax + (c1x - ax) / l1 * t1, sy = ay + (c1y - ay) / l1 * t1;
+    const ex = bx + (c2x - bx) / l2 * t2, ey = by + (c2y - by) / l2 * t2;
+    const d = `M${sx.toFixed(1)} ${sy.toFixed(1)}C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+    if(trav.has(a + '>' + b)) out.done += `<path d="${d}"/>`;
+    else if(a === S.current && reach.includes(b)) out.open += `<path d="${d}"/>`;
+    else out.faint += `<path d="${d}"/>`;
+  }
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.innerHTML = `<g class="r-faint">${out.faint}</g><g class="r-done">${out.done}</g><g class="r-open">${out.open}</g>`;
+}
+addEventListener('resize', () => {                            // 尺寸变化（如手机地址栏收起）时保持玩家正在看的位置
+  if(S.screen !== 'map') return;
+  const y = document.getElementById('papy-scroll')?.scrollTop || 0;
+  renderMap(false);
+  const sc = document.getElementById('papy-scroll');
+  sc.scrollTop = y; updateFades(sc);
+});
 function enterNode(id){
-  const node = MAP_NODES.find(n=>n.id===id);
-  S.current = id;
-  if(!S.visited.includes(id)) S.visited.push(id);
-  if(node.type==='enemy'||node.type==='elite'||node.type==='boss') return startWordQuiz(node.type, ok=>startBattle(node.type, ok));
-  if(node.type==='chest'){
+  const node = S.map.byId[id];
+  if(!node || !reachableIds().includes(id)) return;
+  S.current = id; S.visited.push(id);
+  let type = node.type;
+  if(type === 'unknown'){                                    // ❓ 未知：进去才知道是什么
+    const r = Math.random();
+    type = node.resolved = r < .55 ? 'enemy' : r < .8 ? 'chest' : 'rest';
+    toast(`❓ 迷雾散开：这里是「${NODE_ART[type].label}」！`);
+  }
+  if(type==='enemy'||type==='elite'||type==='boss') return startWordQuiz(type, ok=>startBattle(type, ok));
+  if(type==='chest'){
     if(Math.random()<0.6) return startWordQuiz('chest', ok=>openChest(ok), ()=>openChest(false));
     return openChest(false);
   }
-  if(node.type==='rest'){
-    S._restQuizOk=false;
-    if(Math.random()<0.6) return startWordQuiz('rest', ok=>{S._restQuizOk=ok; S.screen='rest'; render();}, ()=>{S._restQuizOk=false; S.screen='rest'; render();});
-    S.screen='rest';
-  }
-  render();
+  S._restQuizOk = false;                                      // 休息：识句答对则休息效果增强
+  const go = ok => { S._restQuizOk = ok; S.screen = 'rest'; render(); };
+  if(Math.random() < .6) return startWordQuiz('rest', go, () => go(false));
+  go(false);
 }
 
-/* ---------- 机制一：识句 ---------- */
-/* onDone(quizCorrect): quizCorrect 为是否答对 */
-function startWordQuiz(poolName, onDone, onSkip){
-  const pool = SENT_POOLS[poolName];
-  const q = pick(pool);
-  const wrongPool = shuffle(Object.keys(WORDS).filter(w=>w!==q.w)).slice(0,2);
-  const opts = shuffle([q.w, ...wrongPool]).map(w=>({w, zh:wordZh(w)}));
-  let eliminated = 0;
-  const ov = document.createElement('div'); ov.className='overlay';
-  S._lastQuiz = q;   // 供塔之语复用同一句话
-  ov.innerHTML = `<div class="modal">
-    <div class="muted" style="letter-spacing:.2em; font-size:12px">THE TOWER SHOWS UNFAMILIAR WORDS......</div>
-    <h2>🗼 塔的低语 · 识句</h2>
-    <div class="sentence">…${q.s.replace(new RegExp(`\\b${q.w}\\b`,'i'), m=>`<span class="hl">${m}</span>`)}…</div>
-    <div><button style="border:none; background:none; font-size:20px" title="再听一遍" onclick="speak('${q.s.replace(/'/g,"\\'")}')">🔊 再听一遍</button>
-    <span class="muted" style="font-size:12px">（塔已朗读一次，点击可反复听）</span></div>
-    <div class="hint-img">${q.img}</div>
-    <p class="muted" style="font-size:14px">高亮的词是什么意思？</p>
-    <div class="opts">${opts.map(o=>`<button class="opt" data-w="${o.w}">${o.zh}</button>`).join('')}</div>
-    <div class="quiz-said" id="quiz-said"></div>
-    <button class="muted" style="border:none; background:none; color:var(--soft); text-decoration:underline" onclick="window.__quizSkip()">跳过（无惩罚，直接继续）</button>
-  </div>`;
-  document.body.appendChild(ov);
-  speak(q.s);
-  const done = ok => {
-    ov.remove();
-    if(ok){ S.quizStats.ok++; learn(q.w); toast('🗼 塔很满意……奖励已注入！'); }
-    else S.quizStats.bad++;
-    onDone && onDone(ok);
-  };
-  window.__quizSkip = () => { S.quizStats.bad++; ov.remove(); onSkip ? onSkip() : (onDone&&onDone(false)); };
-  ov.querySelectorAll('.opt').forEach(btn=>{
+/* ---------- 出题：句子（或单词图卡）+ 提示图 + 三个中文选项 ----------
+   答错的选项会消失。答错立刻记入生词本，答对算一次复习（连对 2 次掌握）。 */
+function mountQuestion(el, q, { title = '🗼 塔的低语 · 识句', prompt, hint = true, onRight, onWrong } = {}){
+  const w = q.w, read = q.s || w;
+  const opts = shuffle([w, ...shuffle(Object.keys(WORDS).filter(x => x !== w)).slice(0, 2)]);
+  el.innerHTML = `
+    ${title ? `<h2 id="q-head">${title}</h2>` : ''}
+    ${q.s ? `<div class="sentence-card">…${q.s.replace(new RegExp(`\\b${w}\\b`, 'i'), x => `<span class="hl">${x}</span>`)}…</div>`
+          : `<div class="sentence-card wordcard"><span class="hl">${w}</span></div>`}
+    <div><button class="ghost" onclick="speak('${read.replace(/'/g, "\\'")}')">🔊 再听一遍</button></div>
+    ${hint ? `<div class="hint-medal">${q.img}</div>` : ''}
+    <div class="q-title">${prompt || (q.s ? '高亮的词是什么意思？' : '这个单词是什么意思？')}</div>
+    <div class="opts">${opts.map(x => `<button class="opt" data-w="${x}">${wordZh(x)}</button>`).join('')}</div>
+    <div class="quiz-said" id="quiz-said"></div>`;
+  let solved = false;
+  const said = el.querySelector('#quiz-said');
+  el.querySelectorAll('.opt').forEach(btn => {
     btn.onclick = () => {
-      if(btn.dataset.w===q.w){
+      if(solved) return;
+      if(btn.dataset.w === w){
+        solved = true;
         btn.classList.add('right');
-        document.getElementById('quiz-said').textContent = `${q.w} = ${wordZh(q.w)} ✓`;
-        speak(q.w);
-        setTimeout(()=>done(true), 900);
+        const r = btn.getBoundingClientRect();
+        FX.burst(r.left + r.width / 2, r.top + r.height / 2, GOLD_BURST, 30, 6);
+        SFX.good();
+        speak(w);
+        const res = BOOK.right(w);
+        if(res === 'mastered') S.review.mastered++;
+        said.textContent = `${w} = ${wordZh(w)} ✓` + (res === 'mastered' ? '　生词掌握了！' : res === 'progress' ? '　再答对 1 次就掌握了' : '');
+        onRight && onRight();
       }else{
-        // 错误选项消失（无惩罚），体现"错误选项会消失"机制
-        btn.classList.add('dead'); eliminated++;
-        const said = document.getElementById('quiz-said');
-        said.textContent = `塔轻轻摇了摇头……再想想（已排除 ${eliminated} 个）`;
+        btn.classList.add('dead');
+        SFX.bad();
+        BOOK.wrong(w);
+        said.textContent = '再想想。这个词已记入生词本，之后还会再考。';
         speak('try again');
+        onWrong && onWrong();
       }
     };
   });
+}
+const ALL_SENTS = [].concat(...Object.values(SENT_POOLS));
+/* 给某个词配一道题：有句子用句子，没有就用单词图卡 */
+function questionFor(w){
+  const qs = ALL_SENTS.filter(x => x.w === w);
+  return qs.length ? { ...pick(qs) } : { w, s:null, img:wordEmoji(w) };
+}
+/* 抽题：有一半多的概率先考生词本里最久没考的词（回归训练）；没有生词时偶尔温故已掌握的词 */
+function pickQuestion(poolName){
+  const act = BOOK.active(), r = Math.random();
+  if(act.length && r < .55){
+    const w = act.reduce((a, b) => (BOOK.get(a).last || 0) <= (BOOK.get(b).last || 0) ? a : b);
+    return { ...questionFor(w), review:true };
+  }
+  const done = BOOK.mastered();
+  if(!act.length && done.length && r < .1) return { ...questionFor(pick(done)), review:true };
+  return pick(SENT_POOLS[poolName]);
+}
+
+/* ---------- 机制一：识句 ---------- */
+function startWordQuiz(poolName, onDone, onSkip){
+  const q = pickQuestion(poolName);
+  S._lastQuiz = q;
+  if(q.review) S.review.seen++;
+  const ov = document.createElement('div'); ov.className = 'overlay';
+  ov.innerHTML = `<div class="modal">
+    <div class="tw-line" id="tw"></div>
+    <div id="q-body" class="pre-reveal"></div>
+    <button class="ghost pre-reveal" id="q-skip">跳过（无惩罚，直接继续）</button>
+  </div>`;
+  document.body.appendChild(ov);
+  const m = ov.firstElementChild;
+  mountQuestion(m.querySelector('#q-body'), q, {
+    title: q.review ? '📖 塔的低语 · 复习生词' : '🗼 塔的低语 · 识句',
+    onRight: () => setTimeout(() => finish(true), 1100),
+  });
+  // 打字机 → 揭示（带兜底：标签在后台/计时器被节流时也必然揭示）
+  const tw = m.querySelector('#tw');
+  const msg = 'The tower shows unfamiliar words......';
+  let i = 0, revealed = false;
+  const reveal = () => {
+    if(revealed) return; revealed = true;
+    tw.style.color = 'var(--gold)';
+    m.querySelectorAll('.pre-reveal').forEach(el => { el.classList.remove('pre-reveal'); el.classList.add('reveal'); });
+    speak(q.s || q.w);
+  };
+  const timer = setInterval(() => { tw.textContent = msg.slice(0, ++i); if(i >= msg.length){ clearInterval(timer); reveal(); } }, 38);
+  setTimeout(reveal, 1600);
+  function finish(ok, skipped){
+    clearInterval(timer);
+    ov.remove();
+    if(ok){ S.quizStats.ok++; learn(q.w); if(q.review) S.review.right++; }
+    else S.quizStats.bad++;
+    if(skipped && onSkip) return onSkip();
+    onDone && onDone(ok);
+  }
+  m.querySelector('#q-skip').onclick = () => { BOOK.wrong(q.w); finish(false, true); };
 }
 
 /* ---------- 战斗 ---------- */
@@ -467,38 +1175,41 @@ function startBattle(tier, quizOk=false){
     tier, enemy: makeEnemy(tier),
     draw, hand:[], discard:[],
     energy:3, block:0, str:0,
-    turn:1, atkBonus: quizOk?2:0,   // 识句答对的战斗增益
-    taylorOk: quizOk, taylorUsed:false,   // 识句答对才可用塔之语
-    firstAtkUsed:false, ended:false,
+    turn:1, atkBonus: quizOk?2:0,
+    taylorOk: quizOk, taylorUsed:false,
+    firstAtkUsed:false, ended:false, over:false,
     tips: !S._battleTipShown,
   };
   S._battleTipShown = true;
   S.screen='battle';
-  // 遗物：草药
   if(S.relics.includes('Herb')) S.B.block += 4;
   for(let i=0;i<5;i++) drawCard();
   render();
-  if(quizOk) toast('⚔️ 塔之祝福：本场战斗攻击 +2');
+  if(tier==='boss') SFX.boss();
+  if(quizOk) toast('🗼 塔之祝福：本场战斗攻击 +2');
 }
 function drawCard(){
   if(!S.B.draw.length){ S.B.draw = shuffle(S.B.discard); S.B.discard=[]; }
   if(S.B.draw.length) S.B.hand.push(S.B.draw.pop());
 }
 function cardVals(c){
-  const d = CARDS[c.key]; const v = c.up ? d.up : d.v;
-  return {...d, v};
+  const d = CARDS[c.key]; return {...d, v: c.up ? d.up : d.v};
 }
-function cardName(c){ const d=CARDS[c.key]; return c.up ? d.en+'+ ' : d.en+' '; }
+function cardName(c){ const d=CARDS[c.key]; return c.up ? d.en+'+' : d.en; }
 
 function renderBattle(){
   const B = S.B, e = B.enemy;
   const intent = e.pattern[e.idx % e.pattern.length];
+  const intentCls = 'a' in intent ? 'atk' : 'd' in intent ? 'dfc' : 'buf';
   const intentTxt = 'a' in intent ? `⚔️ 攻击 ${intent.a + e.str}` : 'd' in intent ? `🛡️ 防御 ${intent.d}` : `⬆️ 力量 +${intent.b}`;
-  const hand = B.hand.map(c=>{
+  const n = B.hand.length;
+  const hand = B.hand.map((c,i)=>{
     const d = cardVals(c);
     const playable = B.energy >= d.cost && !B.ended;
+    const r = (i - (n-1)/2) * 3.4;
+    const y = Math.abs(i - (n-1)/2) * 7;
     return `<div class="card ${d.type} ${playable?'playable':''} ${B.energy<d.cost?'too-expensive':''} ${c.up?'upgraded':''}"
-        onclick="playCard(${c.id})" data-cid="${c.id}">
+        style="--r:${r}deg; --y:${y}px" onclick="playCard(${c.id})">
       <div class="cost">${d.cost}</div>
       <div class="art">${d.emoji}</div>
       <div class="cname">${cardName(c)}<span class="spk" onclick="event.stopPropagation(); speak('${d.en}')">🔊</span></div>
@@ -506,153 +1217,193 @@ function renderBattle(){
     </div>`;
   }).join('');
   $app.innerHTML = `${hud()}
-  <div class="panel">
-    <div class="battle-top">
+  <div class="panel battle-stage">
+    <div class="battle-top" style="display:flex; gap:12px;">
       <div class="fighter" id="me">
         <div class="avatar">🧑‍🔬</div>
         <div class="fname">生物学家（你）</div>
-        <div class="hpbar"><i style="width:${Math.max(0,S.hp/S.maxHp*100)}%"></i></div>
-        <div class="hpnum">❤️ ${Math.max(0,S.hp)} / ${S.maxHp} ${B.block?`🛡️ ${B.block}`:''}</div>
-        <div class="buffs">${B.str?`💪 力量 +${B.str} `:''}${B.atkBonus?`🗼 塔之祝福 +${B.atkBonus}`:''}</div>
+        <div class="hpbar mine"><i style="width:${Math.max(0,S.hp/S.maxHp*100)}%"></i></div>
+        <div class="hpnum">❤️ ${Math.max(0,S.hp)} / ${S.maxHp}${B.block?`　🛡️ ${B.block}`:''}</div>
+        <div class="buffs">${B.str?`💪 力量 +${B.str}　`:''}${B.atkBonus?`🗼 塔之祝福 +${B.atkBonus}`:''}</div>
       </div>
       <div class="fighter" id="foe">
         <div class="avatar">${e.emoji}</div>
         <div class="fname">${e.name}</div>
         <div class="hpbar ene"><i style="width:${Math.max(0,e.hp/e.hpMax*100)}%"></i></div>
-        <div class="hpnum">❤️ ${Math.max(0,e.hp)} / ${e.hpMax} ${e.block?`🛡️ ${e.block}`:''}</div>
-        <div class="intent">意图：${intentTxt}</div>
+        <div class="hpnum">❤️ ${Math.max(0,e.hp)} / ${e.hpMax}${e.block?`　🛡️ ${e.block}`:''}</div>
+        <div class="intent ${intentCls}">意图：${intentTxt}</div>
         <div class="buffs">${e.str?`💪 力量 +${e.str}`:''}</div>
       </div>
     </div>
     <div class="battle-mid">
-      <div class="res-chip">⚡ 能量 ${B.energy}/3</div>
+      <div class="energy-orb">${B.energy}<small>/3 ⚡</small></div>
       <div class="res-chip">🌀 第 ${B.turn} 回合</div>
-      ${B.taylorOk && !B.taylorUsed && !B.ended ? `<button class="res-chip" style="cursor:pointer; border-color:var(--accent); color:var(--accent); font-weight:700" onclick="openTaylor()">🗼 塔之语（跟读拿奖励）</button>`:''}
-      <button class="primary" ${B.ended?'disabled':''} onclick="endTurn()">结束回合 ⏭</button>
+      ${B.taylorOk && !B.taylorUsed && !B.ended ? `<button class="taylor-btn res-chip" onclick="openTaylor()">🗼 塔之语 · 跟读拿奖励</button>`:''}
+      <button class="endturn-btn" ${B.ended?'disabled':''} onclick="endTurn()">结束回合 ⏭</button>
     </div>
-    ${B.tips?`<p class="muted" style="text-align:center; font-size:13px; margin:2px">💡 点击卡牌打出 · 目标是敌人 · 打不过就多堆 🛡️ 护盾</p>`:''}
+    ${B.tips?`<div class="battle-tip">💡 点击卡牌打出 · 留意敌人意图 · 打不过就多堆 🛡️ 护盾</div>`:''}
     <div class="hand">${hand}</div>
-    <div class="pile">抽牌堆 ${B.draw.length} · 弃牌堆 ${B.discard.length}</div>
+    <div style="display:flex; justify-content:space-between; margin-top:8px;">
+      <div class="pile-chip">抽牌堆<b>${B.draw.length}</b></div>
+      <div class="pile" style="align-self:center">${B.tips?'':'　'}</div>
+      <div class="pile-chip">弃牌堆<b>${B.discard.length}</b></div>
+    </div>
   </div>`;
 }
 function floatAt(sel, text, cls=''){
   const host = document.querySelector(sel); if(!host) return;
   const f = document.createElement('div'); f.className='float-dmg '+cls; f.textContent=text;
-  f.style.left = (30+Math.random()*40)+'%'; f.style.top='30%';
+  f.style.left = (28+Math.random()*44)+'%'; f.style.top='26%';
   host.style.position='relative'; host.appendChild(f);
   setTimeout(()=>f.remove(),1000);
 }
+function foeCenter(){
+  const foe = document.getElementById('foe');
+  if(!foe) return {x:innerWidth/2, y:innerHeight/3};
+  const r = foe.getBoundingClientRect();
+  return {x: r.left + r.width/2, y: r.top + r.height/2.4};
+}
 function playCard(cid){
-  const B = S.B; if(B.ended) return;
+  const B = S.B; if(B.ended || B.over) return;
   const ci = B.hand.findIndex(c=>c.id===cid); if(ci<0) return;
   const c = B.hand[ci]; const d = cardVals(c);
-  if(B.energy < d.cost){ toast('⚡ 能量不够了'); return; }
+  if(B.energy < d.cost){ toast('⚡ 能量不够了'); SFX.bad(); return; }
+  SFX.card();
   B.energy -= d.cost;
   B.hand.splice(ci,1); B.discard.push(c);
   const isAtk = d.type==='atk';
   const bonus = B.str + (isAtk?B.atkBonus:0) + (isAtk && S.relics.includes('Feather') && !B.firstAtkUsed ? (B.firstAtkUsed=true,2) : 0);
   if('hits' in d && d.hits>1){
-    for(let i=0;i<d.hits;i++) dealEnemy(d.v + bonus);
+    for(let i=0;i<d.hits;i++) setTimeout(()=>dealEnemy(d.v + bonus), i*180);
   }else if(d.type==='atk'){ dealEnemy(d.v + bonus); }
-  if(d.type==='def'){ B.block += d.v; floatAt('#me','+'+d.v+' 🛡️','block'); }
-  if(c.key==='Bear'){ B.block += d.v; floatAt('#me','+'+d.v+' 🛡️','block'); }
-  if(c.key==='Flower'||c.key==='Deer'){ const h=d.v; S.hp=Math.min(S.maxHp,S.hp+h); floatAt('#me','+'+h+' ❤️','heal'); }
+  if(d.type==='def'){ B.block += d.v; SFX.block(); floatAt('#me','+'+d.v+' 🛡️','block'); }
+  if(c.key==='Bear'){ B.block += d.v; SFX.block(); floatAt('#me','+'+d.v+' 🛡️','block'); }
+  if(c.key==='Flower'||c.key==='Deer'){ const h=d.v; S.hp=Math.min(S.maxHp,S.hp+h); SFX.heal(); floatAt('#me','+'+h+' ❤️','heal'); }
   if(c.key==='Deer'){ B.block += d.up?4:3; }
-  if(c.key==='Ant'){ B.str += d.v; floatAt('#me','💪 +'+d.v,'buff'); }
+  if(c.key==='Ant'){ B.str += d.v; SFX.buff(); floatAt('#me','💪 +'+d.v,'buff'); }
   if(c.key==='Owl'||c.key==='Fox'){ for(let i=0;i<d.v;i++) drawCard(); }
   render();
 }
 function dealEnemy(raw){
   const B=S.B, e=B.enemy;
-  if(B.over || e.hp<=0) return;   // 防止多段伤害/重复结算
+  if(B.over || e.hp<=0) return;
   const dmg = Math.max(0, raw - e.block);
   if(e.block>0){ e.block=Math.max(0,e.block-raw); }
   e.hp -= dmg;
+  SFX.hit();
+  const p = foeCenter();
+  FX.burst(p.x, p.y, RED_BURST, 14, 4);
   floatAt('#foe', '-'+dmg);
-  document.querySelector('#foe')?.classList.add('shake');
-  setTimeout(()=>document.querySelector('#foe')?.classList.remove('shake'),320);
+  const foe = document.getElementById('foe');
+  if(foe){ foe.classList.add('shake','flash'); setTimeout(()=>foe.classList.remove('shake','flash'),330); }
   if(e.hp<=0) return winBattle();
 }
 function endTurn(){
-  const B=S.B, e=B.enemy; if(B.ended) return;
+  const B=S.B, e=B.enemy; if(B.ended || B.over) return;
   B.ended=true; render();
+  showBanner('敌方回合', true);
   setTimeout(()=>{
-    // 弃掉手牌
     B.discard.push(...B.hand); B.hand=[];
-    // 敌人行动
     const intent = e.pattern[e.idx % e.pattern.length];
     if('a' in intent){
       const raw = intent.a + e.str;
       const dmg = Math.max(0, raw - B.block);
       if(B.block>0) B.block=Math.max(0,B.block-raw);
       S.hp -= dmg;
+      SFX.hit(); hitFlash();
       floatAt('#me','-'+dmg);
-      document.querySelector('#me')?.classList.add('shake');
-      setTimeout(()=>document.querySelector('#me')?.classList.remove('shake'),320);
+      const me = document.getElementById('me');
+      if(me){ me.classList.add('shake'); setTimeout(()=>me.classList.remove('shake'),330); }
       if(S.hp<=0) return lose();
-      toast(`${e.emoji} 敌人攻击了你 ${raw} 点（护盾抵挡后 ${dmg}）`);
-    }else if('d' in intent){ e.block += intent.d; toast(`${e.emoji} 敌人进入防御 🛡️ +${intent.d}`); }
-    else if('b' in intent){ e.str += intent.b; toast(`${e.emoji} 敌人变强了 💪 +${intent.b}`); }
+      toast(`${e.emoji} ${e.name.split(' ')[0]}攻击了 ${raw} 点（护盾抵挡后 ${dmg}）`);
+    }else if('d' in intent){ e.block += intent.d; SFX.block(); toast(`${e.emoji} 敌人进入防御 🛡️ +${intent.d}`); }
+    else if('b' in intent){ e.str += intent.b; SFX.buff(); toast(`${e.emoji} 敌人变强了 💪 +${intent.b}`); }
     e.idx++;
-    // 新回合
-    B.turn++; B.ended=false; B.energy=3; B.block=0; B.firstAtkUsed=false;
-    for(let i=0;i<5;i++) drawCard();
-    render();
-  }, 600);
+    setTimeout(()=>{
+      B.turn++; B.ended=false; B.energy=3; B.block=0; B.firstAtkUsed=false;
+      for(let i=0;i<5;i++) drawCard();
+      render();
+      showBanner('你的回合');
+    }, 700);
+  }, 650);
 }
 function winBattle(){
   const B=S.B;
-  if(B.over) return;   // 防止重复结算
+  if(B.over) return;
   B.over=true;
   S.battlesWon++;
   const g = B.tier==='boss'?50 : B.tier==='elite'?20 : 8;
   S.gold += g;
-  if(B.tier==='boss'){ S.screen='end'; S.win=true; render(); return; }
+  if(B.tier==='boss'){
+    SFX.win();
+    const p = foeCenter();
+    FX.burst(p.x, p.y, GOLD_BURST, 60, 9);
+    S.screen='end'; S.win=true; render(); return;
+  }
+  SFX.coin();
   toast(`🎉 胜利！金币 +${g}`);
-  setTimeout(()=>{ openCardReward(); }, 700);
+  setTimeout(()=>{ openCardReward(); }, 800);
 }
 function lose(){
+  SFX.lose();
   S.screen='end'; S.win=false; render();
 }
 
-/* ---------- 机制二：塔之语（认读） ---------- */
-let __sr=null;
+/* ---------- 机制二：塔之语 ---------- */
+let __sr = null;
 function openTaylor(){
   const B=S.B; if(!B || !B.taylorOk || B.taylorUsed) return;
-  // 取识句时的同一句话（识句时缓存于 S._lastQuiz）
-  const q = B.taylorSentence || S._lastQuiz || pick(SENT_POOLS[B.tier==='elite'?'elite':B.tier==='boss'?'boss':'enemy']);
+  const last = S._lastQuiz;                                 // 上一题若是单词图卡（没有句子），跟读时换成该词的例句
+  const q = B.taylorSentence || (last && (last.s ? last : { ...last, s: questionFor(last.w).s || last.w }))
+    || pick(SENT_POOLS[B.tier==='elite'?'elite':B.tier==='boss'?'boss':'enemy']);
   B.taylorUsed=true;
   const veil = document.createElement('div'); veil.className='dark-veil'; veil.id='taylor';
   veil.innerHTML = `<div class="modal" style="max-width:560px">
-    <div class="muted" style="letter-spacing:.2em; font-size:12px">LET THE TOWER HEAR YOUR VOICE!</div>
+    <div class="tw-line" id="tw2"></div>
     <h2>🗼 塔之语 · 轮到你朗读</h2>
-    <div class="sentence">${q.s.replace(new RegExp(`\\b${q.w}\\b`,'i'), m=>`<span class="hl">${m}</span>`)}</div>
-    <div class="hint-img">${q.img}</div>
-    <div class="row-center">
-      <button onclick="speak('${q.s.replace(/'/g,"\\'")}')">🔊 听示范</button>
-      <button class="mic-btn" id="mic" onclick="doRead('${q.s.replace(/'/g,"\\'")}', '${q.w}')">🎤 轮到我读</button>
+    <div class="sentence-card">${q.s.replace(new RegExp(`\\b${q.w}\\b`,'i'), m=>`<span class="hl">${m}</span>`)}</div>
+    <div class="hint-medal">${q.img}</div>
+    <div style="display:flex; gap:22px; justify-content:center; align-items:center; margin-top:6px;">
+      <div class="mic-wrap">
+        <button class="ghost" onclick="speak('${q.s.replace(/'/g,"\\'")}')">🔊 听示范</button>
+        <span class="lbl">塔先读，你再读</span>
+      </div>
+      <div class="mic-wrap">
+        <button class="mic-btn" id="mic" onclick="doRead('${q.s.replace(/'/g,"\\'")}', '${q.w}')">🎤</button>
+        <span class="lbl">轮到我读</span>
+      </div>
     </div>
-    <div class="quiz-said" id="taylor-said">先听一遍，再点麦克风朗读（读出高亮词即可）</div>
+    <div class="quiz-said" id="taylor-said">读出高亮的词就可以拿奖励！</div>
     <hr class="divider">
-    <button style="border:none; background:none; color:var(--soft); text-decoration:underline" onclick="closeTaylor(false)">放弃（无惩罚）</button>
+    <button class="ghost" onclick="closeTaylor(false)">放弃（无惩罚）</button>
   </div>`;
   document.body.appendChild(veil);
   B.taylorSentence = q;
-  speak(q.s);
+  const tw = document.getElementById('tw2');
+  const msg = 'Let the tower hear your voice!';
+  let i = 0;
+  const timer = setInterval(()=>{
+    tw.textContent = msg.slice(0, ++i);
+    if(i >= msg.length){ clearInterval(timer); tw.style.color='var(--purple)'; }
+  }, 40);
+  setTimeout(()=>speak(q.s), 600);
 }
 function doRead(sentence, keyWord){
   const said = document.getElementById('taylor-said');
   const mic = document.getElementById('mic');
   if(!SR){
-    said.textContent = '（当前浏览器不支持语音识别——朗读后点击下方按钮即可拿奖励）';
+    said.textContent = '（当前浏览器不支持语音识别——朗读后点下方按钮即可拿奖励）';
     mic.disabled = true;
-    const fb = document.createElement('button'); fb.className='primary'; fb.textContent='✅ 我读完了';
-    fb.onclick = ()=>closeTaylor(true);
-    said.after(fb); return;
+    if(!document.getElementById('taylor-fb')){
+      const fb = document.createElement('button'); fb.id='taylor-fb'; fb.className='primary'; fb.textContent='✅ 我读完了';
+      fb.onclick = ()=>closeTaylor(true);
+      said.after(fb);
+    }
+    return;
   }
   try{
     __sr = new SR(); __sr.lang='en-US'; __sr.interimResults=false; __sr.maxAlternatives=3;
-    mic.classList.add('listening'); mic.textContent='🎙️ 正在听……'; said.textContent='请大声朗读上面的句子！';
+    mic.classList.add('listening'); said.textContent='🎙️ 正在听……请大声朗读！';
     let got=false;
     __sr.onresult = ev => {
       const texts = Array.from(ev.results[0]).map(r=>r.transcript.toLowerCase());
@@ -661,15 +1412,13 @@ function doRead(sentence, keyWord){
     };
     __sr.onerror = () => { said.textContent = '没听清……（可以再试，或点下方完成按钮）'; };
     __sr.onend = () => {
-      mic.classList.remove('listening'); mic.textContent='🎤 再读一次';
+      mic.classList.remove('listening'); mic.textContent='🎤';
       if(got){ closeTaylor(true); }
-      else{
-        said.textContent += ' —— 大声再试一次，或点「我读完了」：';
-        if(!document.getElementById('taylor-fb')){
-          const fb = document.createElement('button'); fb.id='taylor-fb'; fb.className='primary'; fb.textContent='✅ 我读完了';
-          fb.onclick = ()=>closeTaylor(true);
-          said.after(fb);
-        }
+      else if(!document.getElementById('taylor-fb')){
+        said.textContent += ' —— 再试一次，或点「我读完了」：';
+        const fb = document.createElement('button'); fb.id='taylor-fb'; fb.className='primary'; fb.textContent='✅ 我读完了';
+        fb.onclick = ()=>closeTaylor(true);
+        said.after(fb);
       }
     };
     __sr.start();
@@ -680,8 +1429,11 @@ function closeTaylor(ok){
   const B=S.B; if(!B) return;
   if(ok){
     B.atkBonus += 1; B.block += 6;
-    const w = B.taylorSentence?.w; if(w) learn(w);
+    const w = B.taylorSentence?.w; if(w){ learn(w); BOOK.right(w); }
     S.quizStats.ok++;
+    SFX.good();
+    const p = foeCenter();
+    FX.burst(p.x, p.y, PURPLE_BURST, 26, 5);
     toast('🗼 塔听到了你的声音！护盾 +6，本场攻击 +1');
   }else{ S.quizStats.bad++; }
   render();
@@ -689,102 +1441,102 @@ function closeTaylor(ok){
 
 /* ---------- 机制三：选牌学习 ---------- */
 function openCardReward(){
-  const choices = shuffle(CARD_POOL).slice(0,3).map(k=>newCard(k));
+  const keys = shuffle(CARD_POOL).slice(0, 3);
+  const due = CARD_POOL.filter(k => BOOK.active().includes(k.toLowerCase()));
+  if(due.length && Math.random() < .6 && !keys.some(k => due.includes(k))) keys[Math.random() * 3 | 0] = pick(due);   // 生词对应的卡优先出现，顺手复习
+  const choices = keys.map(k => newCard(k));
   const ov = document.createElement('div'); ov.className='overlay'; ov.id='reward';
-  ov.innerHTML = `<div class="modal">
+  ov.innerHTML = `<div class="modal spotlight">
+    <div class="tw-line" id="tw3"></div>
     <h2>🎁 战利品 · 选择一张卡</h2>
-    <p class="muted" style="font-size:13px">点击卡牌后，认出卡上的单词才能带走它（Learn from your experiences......）</p>
+    <p class="muted" style="font-size:13px">点击卡牌后，认出卡上的单词才能带走它</p>
     <div class="row-center" id="reward-cards">
       ${choices.map(c=>{
         const d=CARDS[c.key];
-        return `<div class="card ${d.type}" onclick="pickReward('${c.key}')">
+        return `<div class="card ${d.type}" style="--r:0deg; --y:0px" onclick="pickReward('${c.key}')">
           <div class="cost">${d.cost}</div><div class="art">${d.emoji}</div>
           <div class="cname">${d.en} <span class="spk" onclick="event.stopPropagation(); speak('${d.en}')">🔊</span></div>
           <div class="cdesc">${d.zh} · ${d.type==='atk'?'攻击':d.type==='def'?'防御':'技能'}<br>${d.desc.replace(/\{v\}/g,d.v)}</div>
         </div>`;}).join('')}
     </div>
-    <button style="margin-top:14px; border:none; background:none; color:var(--soft); text-decoration:underline" onclick="skipReward()">放弃本次奖励</button>
+    <button class="ghost" style="margin-top:10px" onclick="skipReward()">放弃本次奖励</button>
   </div>`;
   document.body.appendChild(ov);
+  const tw = document.getElementById('tw3');
+  const msg = 'Learn from your experiences......';
+  let i = 0;
+  const timer = setInterval(()=>{
+    tw.textContent = msg.slice(0, ++i);
+    if(i >= msg.length){ clearInterval(timer); tw.style.color='var(--gold)'; }
+  }, 38);
 }
 function skipReward(){ document.getElementById('reward')?.remove(); backToMap(); }
 function pickReward(key){
-  const d = CARDS[key];
-  const wrong = shuffle(Object.keys(WORDS).filter(w=>w!==key.toLowerCase())).slice(0,2);
-  // 选项：卡名词的中文 + 两个其它词的中文
-  const opts = shuffle([{w:key.toLowerCase(), zh:d.zh}, ...wrong.map(w=>({w, zh:wordZh(w)}))]);
-  const ov = document.createElement('div'); ov.className='overlay card-zoom'; ov.id='cardquiz';
+  const d = CARDS[key], w = key.toLowerCase();
+  const ov = document.createElement('div'); ov.className='overlay card-zoom spotlight'; ov.id='cardquiz';
   ov.innerHTML = `<div class="modal">
-    <div class="muted" style="letter-spacing:.15em; font-size:12px">LEARN FROM YOUR EXPERIENCES......</div>
     <h2>📖 认出它，带走它</h2>
-    <div class="card ${d.type}" style="margin:10px auto">
+    <div class="card ${d.type}" style="margin:10px auto 4px">
       <div class="cost">${d.cost}</div><div class="art">${d.emoji}</div>
       <div class="cname">${d.en.replace(new RegExp(key,'i'), m=>`<span class="hl">${m}</span>`)} <span class="spk" onclick="speak('${d.en}')">🔊</span></div>
       <div class="cdesc">${d.zh} · 效果：${d.desc.replace(/\{v\}/g,d.v)}</div>
     </div>
-    <p class="muted" style="font-size:14px">卡名中高亮的单词 <b>${key.toLowerCase()}</b> 是什么意思？</p>
-    <div class="opts">${opts.map(o=>`<button class="opt" data-w="${o.w}">${o.zh}</button>`).join('')}</div>
-    <div class="quiz-said" id="cardquiz-said"></div>
-    <button style="border:none; background:none; color:var(--soft); text-decoration:underline" onclick="document.getElementById('cardquiz').remove()">放弃这张卡</button>
+    <div id="q-body"></div>
+    <button class="ghost" id="q-giveup">放弃这张卡</button>
   </div>`;
   document.body.appendChild(ov);
-  ov.querySelectorAll('.opt').forEach(btn=>{
-    btn.onclick = () => {
-      if(btn.dataset.w===key.toLowerCase()){
-        btn.classList.add('right');
-        document.getElementById('cardquiz-said').textContent = `${key.toLowerCase()} = ${d.zh} ✓ 卡牌入手！`;
-        speak(d.en);
-        setTimeout(()=>{
-          document.getElementById('cardquiz')?.remove();
-          document.getElementById('reward')?.remove();
-          S.deck.push(newCard(key)); learn(key.toLowerCase()); S.quizStats.ok++;
-          toast(`🂠 新卡入手：${d.en} · ${d.zh}`);
-          backToMap();
-        }, 900);
-      }else{
-        btn.classList.add('dead');
-        document.getElementById('cardquiz-said').textContent = '不对……错误选项已消失，再想想！';
-        speak('try again');
-      }
-    };
+  // 正确选项是单词的本义（如 Tree = 树），不是卡牌的招式名
+  mountQuestion(ov.querySelector('#q-body'), { w, s:null, img:d.emoji }, {
+    prompt: `卡名 <b>${d.en}</b> 里的单词，是什么意思？`,
+    hint: false,
+    onRight: () => setTimeout(() => {
+      ov.remove();
+      document.getElementById('reward')?.remove();
+      S.deck.push(newCard(key)); learn(w); S.quizStats.ok++;
+      toast(`🂠 新卡入手：${d.en} · ${d.zh}`);
+      backToMap();
+    }, 1100),
   });
+  ov.querySelector('#q-giveup').onclick = () => ov.remove();
 }
 function backToMap(){ S.screen='map'; render(); }
 
 /* ---------- 宝箱 ---------- */
-function openChest(quizOk){
-  S.screen='chest'; S._chestQuizOk=quizOk; render();
-}
+function openChest(quizOk){ S.screen='chest'; S._chestQuizOk=quizOk; render(); }
 function renderChest(){
-  const relic = pick(Object.keys(RELICS).filter(r=>!S.relics.includes(r)));
-  const base = 25, gold = S._chestQuizOk ? base*2 : base;
+  const avail = Object.keys(RELICS).filter(r=>!S.relics.includes(r));
   $app.innerHTML = `${hud()}
-  <div class="panel" style="text-align:center">
-    <h2>🎁 宝箱</h2>
-    <div style="font-size:64px">🎁✨</div>
-    <p>${S._chestQuizOk?'🗼 识句答对，宝箱加倍！':'你打开了宝箱'}</p>
-    <p style="font-size:16px">获得遗物：<b>${RELICS[relic].emoji} ${RELICS[relic].en} · ${RELICS[relic].zh}</b><br>
-    <span class="muted">${RELICS[relic].desc}</span></p>
-    <p style="font-size:16px">金币 🪙 +${gold}</p>
-    <button class="primary" onclick="takeChest('${relic}',${gold})">收下 →</button>
+  <div class="panel" style="text-align:center; position:relative; overflow:hidden; padding-top:36px;">
+    ${avail.length ? '<div class="rays"></div>' : ''}
+    <div class="chest-art">🎁</div>
+    <h2 style="margin-top:10px">宝箱开启了！</h2>
+    ${S._chestQuizOk?'<p class="quiz-said">🗼 识句答对，宝箱加倍！</p>':''}
+    ${avail.length ? `<p style="font-size:16px; margin:12px 0 4px">获得遗物：<b style="color:var(--gold-hi)">${RELICS[avail[0]].emoji} ${RELICS[avail[0]].en} · ${RELICS[avail[0]].zh}</b><br>
+      <span class="muted" style="font-size:13px">${RELICS[avail[0]].desc}</span></p>
+      <p style="font-size:16px">金币 🪙 <b style="color:var(--gold-hi)">+${S._chestQuizOk?50:25}</b></p>
+      <button class="primary" onclick="takeChest('${avail[0]}')">收下 →</button>`
+    : `<p style="font-size:16px">金币 🪙 <b style="color:var(--gold-hi)">+${S._chestQuizOk?50:25}</b></p><button class="primary" onclick="takeChest(null)">收下 →</button>`}
   </div>`;
 }
-function takeChest(relic, gold){
-  S.relics.push(relic); S.gold+=gold; learn(relic); S.quizStats.ok++;
+function takeChest(relic){
+  if(relic){ S.relics.push(relic); learn(relic); }
+  S.gold += S._chestQuizOk ? 50 : 25;
+  S.quizStats.ok += S._chestQuizOk ? 1 : 0;
+  SFX.coin();
   backToMap();
 }
 
 /* ---------- 休息 ---------- */
 function renderRest(){
   const bonus = S._restQuizOk;
+  const heal = 12 + (S.relics.includes('Honey')?5:0) + (bonus?6:0);
   $app.innerHTML = `${hud()}
-  <div class="panel" style="text-align:center">
-    <h2>🔥 休息处</h2>
-    <div style="font-size:56px">🏕️🔥</div>
-    ${bonus?'<p>🗼 识句答对：稍后奖励会增强！</p>':''}
-    <p class="muted">塔的火光让你暂时安全。选择：</p>
-    <div class="row-center">
-      <button class="primary" onclick="doRest('heal')">🛌 休息（回复 ${12 + (S.relics.includes('Honey')?5:0) + (bonus?6:0)} 点生命）</button>
+  <div class="panel" style="text-align:center; padding-top:30px;">
+    <div class="campfire">🔥</div>
+    <h2 style="margin-top:8px">休息处</h2>
+    ${bonus?'<p class="quiz-said">🗼 识句答对：本次休息效果增强！</p>':'<p class="muted">塔的火光让你暂时安全</p>'}
+    <div class="row-center" style="margin-top:14px;">
+      <button class="primary" onclick="doRest('heal')">🛌 休息（回复 ${heal} 点生命）</button>
       <button class="primary" onclick="doRest('upgrade')">⬆️ 锻炼卡牌（升级 1 张${bonus?'，额外再升 1 张':''}）</button>
     </div>
   </div>`;
@@ -793,6 +1545,7 @@ function doRest(mode){
   if(mode==='heal'){
     const h = 12 + (S.relics.includes('Honey')?5:0) + (S._restQuizOk?6:0);
     S.hp = Math.min(S.maxHp, S.hp+h);
+    SFX.heal();
     toast(`😴 回复了 ${h} 点生命`);
     backToMap();
   }else{
@@ -804,21 +1557,22 @@ function showUpgradePicker(n){
   const ov = document.createElement('div'); ov.className='overlay'; ov.id='upicker';
   ov.innerHTML = `<div class="modal">
     <h2>⬆️ 选择${n>1?' '+n+' 张':'一张'}卡牌升级</h2>
-    ${ups.length? `<div class="deck-list">${ups.map(c=>{
+    ${ups.length ? `<div class="deck-list">${ups.map(c=>{
       const d=cardVals(c);
       return `<div class="card ${d.type}" onclick="upgradeCard(${c.id},${n})">
         <div class="cost">${d.cost}</div><div class="art">${d.emoji}</div>
         <div class="cname">${cardName(c)}</div>
-        <div class="cdesc">${d.zh}<br>${d.desc.replace(/\{v\}/g,d.v)} <b style="color:var(--gold)">→ ${d.up}</b></div>
+        <div class="cdesc">${d.zh}<br>${d.desc.replace(/\{v\}/g,d.v)}<br><b style="color:#8a6a24">升级 → ${d.up}</b></div>
       </div>`;}).join('')}</div>`
-      : '<p class="muted">没有可升级的卡牌了</p>'}
-    <button style="margin-top:10px" onclick="document.getElementById('upicker').remove(); backToMap()">完成</button>
+    : '<p class="muted">没有可升级的卡牌了</p>'}
+    <button style="margin-top:12px" onclick="document.getElementById('upicker').remove(); backToMap()">完成</button>
   </div>`;
   document.body.appendChild(ov);
 }
 function upgradeCard(id, n){
   const c = S.deck.find(x=>x.id===id); if(!c||c.up) return;
-  c.up=true; S._upgraded=(S._upgraded||0)+1; toast(`⬆️ ${cardName(c)}升级了！`);
+  c.up=true; SFX.good();
+  toast(`⬆️ ${cardName(c)} 升级了！`);
   document.getElementById('upicker')?.remove();
   if(n>1 && S.deck.some(x=>!x.up)) showUpgradePicker(n-1);
   else backToMap();
@@ -826,9 +1580,10 @@ function upgradeCard(id, n){
 
 /* ---------- 牌组查看 ---------- */
 function showDeck(){
+  const old = document.getElementById('deckview'); if(old) return;
   const ov = document.createElement('div'); ov.className='overlay'; ov.id='deckview';
   ov.innerHTML = `<div class="modal">
-    <h2>🂠 我的牌组（${S.deck.length}）</h2>
+    <h2>🂠 我的牌组（${S.deck.length} 张）</h2>
     <div class="deck-list">${S.deck.slice().sort((a,b)=>a.key.localeCompare(b.key)).map(c=>{
       const d=cardVals(c);
       return `<div class="card ${d.type} ${c.up?'upgraded':''}">
@@ -844,24 +1599,92 @@ function showDeck(){
 /* ---------- 结算 ---------- */
 function renderEnd(){
   const win = S.win;
-  const words = [...S.learned];
+  const learned = [...S.learned].filter(w => WORDS[w]);
+  const relics = [...S.learned].filter(w => RELICS[w]);
+  const due = BOOK.active();
+  const chip = w => `<span class="word-chip" onclick="speak('${w}')" title="点击听发音">${w} · ${wordZh(w)}</span>`;
   $app.innerHTML = `
-  <div class="panel" style="text-align:center; margin-top:5vh">
-    <div style="font-size:64px">${win?'🏆✨':'🌙'}</div>
-    <h1>${win?'你击败了塔灵巨蛇，登顶第一层！':'这次倒在了半路……'}</h1>
+  <div class="panel screen-enter" style="text-align:center; margin-top:4vh; padding-top:30px; position:relative; overflow:hidden;">
+    ${win?'<div class="rays"></div>':''}
+    <div class="${win?'trophy':'campfire'}">${win?'🏆':'🌙'}</div>
+    <h1 style="font-size:30px; ${win?'':'color:var(--muted)'}">${win?'你击败了塔灵巨蛇，登顶第一层！':'这次倒在了半路……'}</h1>
     <p class="muted">${win?'塔尖传来低语：Well done, little linguist.':'塔会记住你走过的每一步。'}</p>
     <hr class="divider">
-    <h2>📖 本局学到的词（${words.length}）</h2>
-    <div class="word-chips">
-      ${words.map(w=>`<span class="word-chip" onclick="speak('${w}')" style="cursor:pointer">${wordEmoji(w)} ${w} · ${wordZh(w)} 🔊</span>`).join('')||'<span class="muted">——</span>'}
-    </div>
+    <h2 style="font-size:20px">本局学到的词（${learned.length}）</h2>
+    <div class="word-chips">${learned.map(chip).join('') || '<span class="muted">这一局还没有答对单词，再试一次吧</span>'}</div>
+    ${relics.length ? `<p class="muted" style="font-size:13px">获得的遗物：${relics.map(w => `${RELICS[w].en}（${RELICS[w].zh}）`).join('、')}</p>` : ''}
+    ${due.length ? `<hr class="divider"><h2 style="font-size:20px">生词本里还要复习（${due.length}）</h2><div class="word-chips">${due.map(chip).join('')}</div>` : ''}
+    <p class="muted" style="font-size:12px; margin-top:8px">点单词可以听发音。答错的词会留在生词本里，下次进塔优先再考。</p>
     <hr class="divider">
-    <div class="row-center muted">
-      <span>战斗胜利 ${S.battlesWon}</span><span>识句答对 ${S.quizStats.ok}</span><span>金币 ${S.gold}</span>
+    <div class="stat-row">
+      <div class="stat-box"><b>${S.battlesWon}</b><span>战斗胜利</span></div>
+      <div class="stat-box"><b>${S.quizStats.ok}</b><span>识句答对</span></div>
+      <div class="stat-box"><b>${S.review.mastered}</b><span>生词掌握</span></div>
+      <div class="stat-box"><b>${S.gold}</b><span>金币</span></div>
     </div>
-    <p style="margin-top:16px"><button class="primary" style="font-size:17px; padding:12px 34px" onclick="startRun()">🔁 再来一局</button></p>
-    <p class="footer-note">Demo v1 · 词表会随正式版扩展到完整自然拼读课程（L0）与教材句（L4）</p>
+    <p style="margin-top:20px"><button class="primary cta" style="font-size:17px; padding:13px 40px" onclick="startRun()">🔁 再来一局</button>
+      <button onclick="showWordBook()">📕 查看生词本</button></p>
+    <p class="footer-note">Demo v2 · 词表会随正式版扩展至完整自然拼读课程（L0）与教材句（L4）</p>
   </div>`;
+}
+
+/* ---------- 生词本面板 与 集中复习（回归训练） ---------- */
+function showWordBook(){
+  document.getElementById('wordbook')?.remove();
+  const act = BOOK.active().map(w => ({ w, ...BOOK.get(w) })).sort((a, b) => a.streak - b.streak || (a.last || 0) - (b.last || 0));
+  const mas = BOOK.mastered(), inBattle = S.screen === 'battle';
+  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'wordbook';
+  ov.innerHTML = `<div class="modal">
+    <h2>📕 生词本</h2>
+    <p class="muted" style="font-size:13px; line-height:1.7">识句、选牌时答错或跳过的词会自动记在这里，塔之后会优先再考你。<br>连续答对 2 次就算掌握。点单词可以听发音。</p>
+    <hr class="divider">
+    ${act.length ? `<div class="q-title">待复习 ${act.length} 个</div>
+      <div class="word-chips">${act.map(e => `<span class="word-chip" onclick="speak('${e.w}')" title="点击听发音">${e.w} · ${e.zh}<small>${e.streak ? '答对 ' + e.streak + '/2' : '还没答对过'}</small></span>`).join('')}</div>`
+    : '<p class="muted">现在没有要复习的生词。</p>'}
+    ${mas.length ? `<hr class="divider"><div class="q-title">已掌握 ${mas.length} 个</div>
+      <div class="word-chips dim">${mas.map(w => `<span class="word-chip" onclick="speak('${w}')" title="点击听发音">${w} · ${wordZh(w)}</span>`).join('')}</div>` : ''}
+    <hr class="divider">
+    <div class="row-center">
+      ${act.length && !inBattle ? `<button class="primary" id="wb-drill">开始复习（${act.length} 个）</button>` : ''}
+      <button id="wb-close">关闭</button>
+    </div>
+    ${act.length && inBattle ? '<p class="muted" style="font-size:12px; margin-top:8px">战斗结束后可以集中复习</p>' : ''}
+  </div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#wb-close').onclick = () => ov.remove();
+  const drill = ov.querySelector('#wb-drill');
+  if(drill) drill.onclick = () => { ov.remove(); startReviewDrill(); };
+}
+function startReviewDrill(){
+  const list = shuffle(BOOK.active());
+  if(!list.length) return;
+  const stat = { right:0, total:list.length };
+  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'drill';
+  ov.innerHTML = '<div class="modal"><div id="drill-body"></div></div>';
+  document.body.appendChild(ov);
+  const body = ov.querySelector('#drill-body');
+  let idx = 0;
+  const next = () => {
+    if(idx >= list.length){                                  // 全部过完一遍
+      const left = BOOK.active().length;
+      body.innerHTML = `<div class="trophy">📖</div><h2>复习完成</h2>
+        <p style="font-size:16px">这次答对 <b style="color:var(--gold-hi)">${stat.right}</b> / ${stat.total} 个${left ? `，还有 ${left} 个词留在生词本里` : '，生词本清空了！'}</p>
+        <p class="muted" style="font-size:13px">下次进塔，它们还会再出现。</p>
+        <button class="primary" id="drill-done" style="margin-top:10px">好的</button>`;
+      SFX.win();
+      body.querySelector('#drill-done').onclick = () => { ov.remove(); render(); };
+      return;
+    }
+    const q = questionFor(list[idx++]);
+    body.innerHTML = `<div class="tw-line" style="color:var(--gold)">Review time!</div>
+      <h2>📖 生词复习 · 第 ${idx} / ${list.length} 个</h2>
+      <div id="q-body"></div>
+      <button class="ghost" id="drill-skip">跳过这个</button>`;
+    mountQuestion(body.querySelector('#q-body'), q, { title: '', onRight: () => { stat.right++; setTimeout(next, 1100); } });
+    speak(q.s || q.w);
+    body.querySelector('#drill-skip').onclick = next;
+  };
+  next();
 }
 
 /* ---------- 初始渲染 ---------- */
