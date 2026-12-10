@@ -124,7 +124,7 @@ function startReviewDrill(){
     if(idx >= list.length){                                  // 全部过完一遍
       const left = BOOK.active().length;
       body.innerHTML = `<div class="trophy">📖</div><h2>复习完成</h2>
-        <p style="font-size:16px">这次答对 <b style="color:var(--gold-hi)">${stat.right}</b> / ${stat.total} 个${left ? `，还有 ${left} 个词留在生词本里` : '，生词本清空了！'}</p>
+        <p style="font-size:16px">这次一次就答对 <b style="color:var(--gold-hi)">${stat.right}</b> / ${stat.total} 个${left ? `，还有 ${left} 个词留在生词本里` : '，生词本清空了！'}</p>
         <p class="muted" style="font-size:13px">下次进塔，它们还会再出现。</p>
         <button class="primary" id="drill-done" style="margin-top:10px">好的</button>`;
       SFX.win();
@@ -136,7 +136,8 @@ function startReviewDrill(){
       <h2>📖 生词复习 · 第 ${idx} / ${list.length} 个</h2>
       <div id="q-body"></div>
       <button class="ghost" id="drill-skip">跳过这个</button>`;
-    mountQuestion(body.querySelector('#q-body'), q, { title: '', onRight: () => { stat.right++; setTimeout(next, 1100); } });
+    let miss = false;                                            // 先答错再答对的不算"一次就答对"
+    mountQuestion(body.querySelector('#q-body'), q, { title: '', onWrong: () => { miss = true; }, onRight: () => { if(!miss) stat.right++; setTimeout(next, 1100); } });
     speak(q.s || q.w);
     body.querySelector('#drill-skip').onclick = next;
   };
