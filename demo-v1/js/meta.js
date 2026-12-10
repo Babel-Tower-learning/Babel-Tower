@@ -40,7 +40,7 @@ function pickReward(key){
     })}
     <p class="muted" style="font-size:12px; margin:0 0 12px">卡牌中文名已遮住：看卡面提示图，认出高亮的单词</p>
     <div id="q-body"></div>
-    <button class="ghost" id="q-giveup">放弃这张卡</button>
+    <button class="ghost" id="q-giveup">放弃本次奖励</button>
   </div>`;
   document.body.appendChild(ov);
   // 正确选项是单词的本义（如 Tree = 树），不是卡牌的招式名
@@ -56,7 +56,13 @@ function pickReward(key){
       backToMap();
     }, 1100),
   });
-  ov.querySelector('#q-giveup').onclick = () => ov.remove();
+  // 策划案 §6.4：主动放弃是唯一的退出方式 —— 放弃就是不要这次奖励了；这个词记入生词本，之后优先再遇到
+  ov.querySelector('#q-giveup').onclick = () => {
+    BOOK.wrong(w);
+    document.getElementById('reward')?.remove(); ov.remove();
+    toast('已放弃本次奖励');
+    backToMap();
+  };
 }
 function backToMap(){ S.screen='map'; render(); }
 /* ---------- 宝箱 ---------- */
