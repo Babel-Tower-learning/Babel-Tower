@@ -5,7 +5,7 @@
    改完数值后跑一遍，确认"该难的地方难、该松的地方松"。
 
      node tools/balance-sim.mjs
-     node tools/balance-sim.mjs --runs 5000 --quiz 0.8
+     node tools/balance-sim.mjs --runs 5000 --quiz 0.7   # --quiz 是表格里较低那一档的识句答对率
      node tools/balance-sim.mjs --ai attack      # 只出攻击牌、完全不防御
    ========================================================= */
 import { readFileSync } from 'node:fs';
@@ -23,8 +23,9 @@ const D = load('data.js', ['WORDS', 'RELICS', 'SENT_POOLS', 'CARDS', 'CARD_POOL'
 const argv = process.argv.slice(2);
 const arg = (name, def) => { const i = argv.indexOf('--' + name); return i >= 0 ? argv[i + 1] : def; };
 const RUNS = +arg('runs', 3000);
-const QUIZ = +arg('quiz', 0.8);
+const QUIZ = +arg('quiz', 0.7);                 // 表格里"识句答对率"较低的那一档（另一档固定是 100%）
 let AI = arg('ai', 'greedy');
+let Q = QUIZ;                                   // 当前这一行实际使用的识句答对率（fight / runOne 读它）
 
 /* ---------- 地图（与 js/map.js 同规则） ---------- */
 const MAP_W = 7, MAP_H = 11, MAP_PATHS = 6;
@@ -180,7 +181,7 @@ function runOne(){
     cur = node.id;
     let t = node.type;
     if (t === 'unknown'){ const x = Math.random(); t = x < .55 ? 'enemy' : x < .8 ? 'chest' : 'rest'; }
-    const quizOk = Math.random() < QUIZ;
+    const quizOk = Math.random() < Q;
     if (t === 'enemy' || t === 'elite'){
       fights++;
       const res = fight(deck, t, hp, relics, quizOk);
@@ -195,7 +196,7 @@ function runOne(){
     }
   }
   const hpBoss = hp;
-  const boss = fight(deck, 'boss', hp, relics, Math.random() < QUIZ);
+  const boss = fight(deck, 'boss', hp, relics, Math.random() < Q);
   return { win:boss.won, reachedBoss:true, hpBoss, hpMin:Math.min(hpMin, boss.hp), fights:fights + 1, deck, relicsGot };
 }
 
@@ -204,7 +205,7 @@ const avg = a => a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1
 const rows = [];
 for (const ai of AI === 'all' ? ['greedy', 'attack', 'random'] : [AI]){
   for (const q of [0.7, 1.0]){
-    AI = ai;                                          // fight() 读的是这个变量
+    AI = ai; Q = q;                                   // fight() / runOne() 读的是这两个变量
     let wins = 0, reached = 0, bossHp = [], hpMin = [], fights = 0, deckN = 0, relics = 0;
     for (let i = 0; i < RUNS; i++){
       const r = runOne();
@@ -223,5 +224,5 @@ for (const ai of AI === 'all' ? ['greedy', 'attack', 'random'] : [AI]){
     });
   }
 }
-console.log(`\n模拟 ${RUNS} 局 / 识句答对率 70% 与 100% / 玩家最大生命 ${BAL.maxHp}\n`);
+console.log(`\n模拟 ${RUNS} 局 / 识句答对率 ${Math.round(QUIZ * 100)}% 与 100% / 玩家最大生命 ${BAL.maxHp}\n`);
 if (typeof console.table === 'function') console.table(rows); else console.log(rows);
