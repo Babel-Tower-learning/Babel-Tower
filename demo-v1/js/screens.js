@@ -1,8 +1,10 @@
 /* =========================================================
    巴别塔 Babel Tower · 页面：标题 / 序章 / 结算 / 生词本 + 渲染路由
    ========================================================= */
+let __screen = null;
 function render(){
   $app.classList.remove('screen-enter'); void $app.offsetWidth; $app.classList.add('screen-enter');
+  if(S.screen !== __screen){ __screen = S.screen; scrollTo(0, 0); }   // 换界面时回到页面顶部：小屏上战斗页会被往下滚，不回顶下一屏就顶到半截
   if(S.screen==='title') return renderTitle();
   if(S.screen==='map') return renderMap(true);
   if(S.screen==='battle') return renderBattle();
