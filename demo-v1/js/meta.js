@@ -6,20 +6,13 @@ function openCardReward(){
   const keys = shuffle(CARD_POOL).slice(0, 3);
   const due = CARD_POOL.filter(k => BOOK.active().includes(k.toLowerCase()));
   if(due.length && Math.random() < BAL.cardReviewWeight && !keys.some(k => due.includes(k))) keys[Math.random() * 3 | 0] = pick(due);   // 生词对应的卡优先出现，顺手复习
-  const choices = keys.map(k => newCard(k));
   const ov = document.createElement('div'); ov.className='overlay'; ov.id='reward';
   ov.innerHTML = `<div class="modal spotlight">
     <div class="tw-line" id="tw3"></div>
-    <h2>🎁 战利品 · 选择一张卡</h2>
+    <h2>战利品 · 选择一张卡</h2>
     <p class="muted" style="font-size:13px">点击卡牌后，认出卡上的单词才能带走它</p>
     <div class="row-center" id="reward-cards">
-      ${choices.map(c=>{
-        const d=CARDS[c.key];
-        return `<div class="card ${d.type}" style="--r:0deg; --y:0px" onclick="pickReward('${c.key}')">
-          <div class="cost">${d.cost}</div><div class="art">${d.emoji}</div>
-          <div class="cname">${d.en} <span class="spk" onclick="event.stopPropagation(); speak('${d.en}')">🔊</span></div>
-          <div class="cdesc">${d.zh} · ${d.type==='atk'?'攻击':d.type==='def'?'防御':'技能'}<br>${d.desc.replace(/\{v\}/g,d.v)}</div>
-        </div>`;}).join('')}
+      ${keys.map(k => cardHtml(newCard(k), { attrs: `style="--r:0deg; --y:0px" onclick="pickReward('${k}')"` })).join('')}
     </div>
     <button class="ghost" style="margin-top:10px" onclick="skipReward()">放弃本次奖励</button>
   </div>`;
@@ -38,13 +31,14 @@ function pickReward(key){
   // 注意：弹层本身只能带 overlay 类。spotlight 会改变定位方式，只能加在里面的 modal 上
   const ov = document.createElement('div'); ov.className='overlay'; ov.id='cardquiz';
   ov.innerHTML = `<div class="modal card-zoom spotlight">
-    <h2>📖 认出它，带走它</h2>
-    <div class="card ${d.type}" style="margin:30px auto 46px">
-      <div class="cost">${d.cost}</div><div class="art">${d.emoji}</div>
-      <div class="cname">${d.en.replace(new RegExp(key,'i'), m=>`<span class="hl">${m}</span>`)} <span class="spk" onclick="speak('${d.en}')">🔊</span></div>
-      <div class="cdesc">？？？ · ${d.type==='atk'?'攻击':d.type==='def'?'防御':'技能'}<br>${d.desc.replace(/\{v\}/g,d.v)}</div>
-    </div>
-    <p class="muted" style="font-size:12px; margin:0 0 12px">卡牌中文名已遮住 —— 靠卡面图和单词来认，别靠猜中文</p>
+    <h2>认出它，带走它</h2>
+    ${cardHtml(newCard(key), {
+      hint: true,                                                     // 题面卡保留 emoji 当提示图
+      name: d.en.replace(new RegExp(key, 'i'), m => `<span class="hl">${m}</span>`),
+      desc: `？？？ · ${TYPE_ZH[d.type]}<br>${d.desc.replace(/\{v\}/g, d.v)}`,   // 遮住中文招式名，别让玩家看中文猜答案
+      attrs: 'style="margin:44px auto 40px"',                         // 卡会放大 1.22 倍，上边距留够，别让费用宝石盖住标题
+    })}
+    <p class="muted" style="font-size:12px; margin:0 0 12px">卡牌中文名已遮住：看卡面提示图，认出高亮的单词</p>
     <div id="q-body"></div>
     <button class="ghost" id="q-giveup">放弃这张卡</button>
   </div>`;
@@ -58,7 +52,7 @@ function pickReward(key){
       ov.remove();
       document.getElementById('reward')?.remove();
       S.deck.push(newCard(key)); learn(w); S.quizStats.ok++;
-      toast(`🂠 新卡入手：${d.en} · ${d.zh}`);
+      toast(`新卡入手：${d.en} · ${d.zh}`);
       backToMap();
     }, 1100),
   });
@@ -130,14 +124,14 @@ function showUpgradePicker(n){
   const ups = S.deck.filter(c=>!c.up);
   const ov = document.createElement('div'); ov.className='overlay'; ov.id='upicker';
   ov.innerHTML = `<div class="modal">
-    <h2>⬆️ 选择${n>1?' '+n+' 张':'一张'}卡牌升级</h2>
-    ${ups.length ? `<div class="deck-list">${ups.map(c=>{
-      const d=cardVals(c);
-      return `<div class="card ${d.type}" onclick="upgradeCard(${c.id},${n})">
-        <div class="cost">${d.cost}</div><div class="art">${d.emoji}</div>
-        <div class="cname">${cardName(c)}</div>
-        <div class="cdesc">${d.zh}<br>${d.desc.replace(/\{v\}/g,d.v)}<br><b style="color:#8a6a24">升级 → ${d.up}</b></div>
-      </div>`;}).join('')}</div>`
+    <h2>选择${n>1?' '+n+' 张':'一张'}卡牌升级</h2>
+    ${ups.length ? `<div class="deck-list">${ups.map(c => {
+      const d = cardVals(c);
+      return cardHtml(c, {
+        attrs: `onclick="upgradeCard(${c.id},${n})"`,
+        desc: `${d.zh}<br>${d.desc.replace(/\{v\}/g,d.v)}<br><b style="color:#8a6a24">升级 → ${d.up}</b>`,
+      });
+    }).join('')}</div>`
     : '<p class="muted">没有可升级的卡牌了</p>'}
     <button style="margin-top:12px" onclick="document.getElementById('upicker').remove(); backToMap()">完成</button>
   </div>`;
@@ -156,14 +150,10 @@ function showDeck(){
   const old = document.getElementById('deckview'); if(old) return;
   const ov = document.createElement('div'); ov.className='overlay'; ov.id='deckview';
   ov.innerHTML = `<div class="modal">
-    <h2>🂠 我的牌组（${S.deck.length} 张）</h2>
-    <div class="deck-list">${S.deck.slice().sort((a,b)=>a.key.localeCompare(b.key)).map(c=>{
-      const d=cardVals(c);
-      return `<div class="card ${d.type} ${c.up?'upgraded':''}">
-        <div class="cost">${d.cost}</div><div class="art">${d.emoji}</div>
-        <div class="cname">${cardName(c)}<span class="spk" onclick="speak('${d.en}')">🔊</span></div>
-        <div class="cdesc">${d.zh}<br>${d.desc.replace(/\{v\}/g,d.v)}</div>
-      </div>`;}).join('')}</div>
+    <h2>我的牌组（${S.deck.length} 张）</h2>
+    <p class="muted" style="font-size:12px; margin:0">点击卡牌可以听发音</p>
+    <div class="deck-list">${S.deck.slice().sort((a,b)=>a.key.localeCompare(b.key)).map(c =>
+      cardHtml(c, { attrs: `onclick="speak('${cardVals(c).en}')" title="点击听发音"` })).join('')}</div>
     <button style="margin-top:12px" onclick="document.getElementById('deckview').remove()">关闭</button>
   </div>`;
   document.body.appendChild(ov);

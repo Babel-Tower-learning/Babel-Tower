@@ -42,17 +42,11 @@ function renderBattle(){
   const intentTxt = 'a' in intent ? `⚔️ 攻击 ${intent.a + e.str}` : 'd' in intent ? `🛡️ 防御 ${intent.d}` : `⬆️ 力量 +${intent.b}`;
   const n = B.hand.length;
   const hand = B.hand.map((c,i)=>{
-    const d = cardVals(c);
-    const playable = B.energy >= d.cost && !B.ended;
-    const r = (i - (n-1)/2) * 3.4;
-    const y = Math.abs(i - (n-1)/2) * 7;
-    return `<div class="card ${d.type} ${playable?'playable':''} ${B.energy<d.cost?'too-expensive':''} ${c.up?'upgraded':''}"
-        style="--r:${r}deg; --y:${y}px" onclick="playCard(${c.id})">
-      <div class="cost">${d.cost}</div>
-      <div class="art">${d.emoji}</div>
-      <div class="cname">${cardName(c)}<span class="spk" onclick="event.stopPropagation(); speak('${d.en}')">🔊</span></div>
-      <div class="cdesc">${d.zh} · ${d.type==='atk'?'攻击':d.type==='def'?'防御':'技能'}<br>${d.desc.replace(/\{v\}/g, d.v)}</div>
-    </div>`;
+    const d = cardVals(c), playable = B.energy >= d.cost && !B.ended;
+    return cardHtml(c, {
+      cls: `${playable?'playable':''} ${B.energy<d.cost?'too-expensive':''}`,
+      attrs: `style="--r:${(i - (n-1)/2) * 3.4}deg; --y:${Math.abs(i - (n-1)/2) * 7}px" onclick="playCard(${c.id})"`,
+    });
   }).join('');
   $app.innerHTML = `${hud()}
   <div class="panel battle-stage">

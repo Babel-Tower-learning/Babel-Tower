@@ -201,8 +201,8 @@ button.ghost:hover{color:var(--gold); filter:none;}
 
 /* ---------- 卡牌 ---------- */
 .card{
-  width:132px; min-height:150px; border-radius:14px; padding:14px 8px 8px;   /* 默认是无图的简约卡 */
-  display:flex; flex-direction:column; align-items:center; position:relative; user-select:none;
+  width:132px; min-height:136px; border-radius:14px; padding:16px 10px 10px;   /* 默认是无图的简约卡：只有卡名和效果 */
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; position:relative; user-select:none;
   background:linear-gradient(180deg,#f7efdd,#e8dcc0);
   border:2px solid #8a6a24; color:#3a3049;
   box-shadow:0 8px 22px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.5), inset 0 0 22px rgba(185,141,62,.18);
@@ -221,23 +221,21 @@ button.ghost:hover{color:var(--gold); filter:none;}
   clip-path:polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
   filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));
 }
-.card.with-art{min-height:186px;}                   /* 带卡面图的卡 */
+.card.with-art{min-height:186px; justify-content:flex-start;}                   /* 带卡面图的卡 */
 .card .art{
   font-size:46px; margin:12px 0 6px; width:74px; height:74px; display:flex; align-items:center; justify-content:center;
   background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.85), rgba(138,106,36,.15));
   border-radius:50%; box-shadow:inset 0 2px 8px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.1);
 }
 .card .art img{width:100%; height:100%; object-fit:contain; display:block;}
-.card .cname{font-family:var(--disp); font-weight:400; font-size:19px; letter-spacing:.03em; margin-top:4px; color:#4a3a14; display:flex; align-items:center; justify-content:center; gap:5px;}
-.card .cname .spk{font-size:12px; cursor:pointer; opacity:.7; padding:2px; line-height:1; transition:opacity .15s, transform .15s;}
-.card .cname .spk:hover{opacity:1; transform:scale(1.2);}
-.card .cdesc{font-size:12px; color:#5a5340; text-align:center; margin-top:auto; line-height:1.5; background:rgba(255,255,255,.4); border-radius:8px; padding:4px 5px; width:100%;}
+.card .cname{font-family:var(--disp); font-weight:400; font-size:21px; letter-spacing:.03em; color:#4a3a14; text-align:center;}
+.card .cdesc{font-size:12px; color:#5a5340; text-align:center; line-height:1.5; background:rgba(255,255,255,.4); border-radius:8px; padding:5px 6px; width:100%;}
 .card.playable{cursor:pointer;}
 .card.playable:hover{transform:rotate(calc(var(--r,0deg)*.25)) translateY(calc(var(--y,0px) - 26px)) scale(1.07); z-index:20; box-shadow:0 14px 34px rgba(0,0,0,.55), 0 0 20px rgba(232,197,106,.35);}
 .card.too-expensive{filter:grayscale(.75) brightness(.8);}
 .card.upgraded{border-color:var(--gold); box-shadow:0 8px 22px rgba(0,0,0,.45), 0 0 16px rgba(232,197,106,.5), inset 0 0 0 1px rgba(255,255,255,.5);}
 .card.selected{outline:3px solid var(--gold);}
-.hand{display:flex; justify-content:center; align-items:flex-end; min-height:164px; padding-top:16px;}
+.hand{display:flex; justify-content:center; align-items:flex-end; min-height:152px; padding-top:14px;}
 .hand .card{margin:0 -6px;}
 .pile{font-size:12px; color:var(--muted); text-align:center;}
 
@@ -471,8 +469,9 @@ html.locked{overflow:hidden;}                 /* 有弹层时锁住页面滚动�
 /* ---------- 响应式 ---------- */
 @media (max-width:560px){
   #app{padding:10px 8px 24px;}
-  .card{width:106px; min-height:128px;} .card.with-art{min-height:158px;} .card .art{width:56px; height:56px; font-size:34px; margin:12px 0 4px;}
-  .hand{gap:0; min-height:140px;} .hand .card{margin:0 -10px;}
+  .card{width:106px; min-height:118px; padding:13px 7px 8px;} .card .cname{font-size:18px;}
+  .card.with-art{min-height:158px;} .card .art{width:56px; height:56px; font-size:34px; margin:10px 0 2px;}
+  .hand{gap:0; min-height:134px;} .hand .card{margin:0 -10px;}
   .papyrus{height:min(720px, calc(100vh - 116px)); height:min(720px, calc(100dvh - 116px));}
   .papy-head{padding:12px 74px 4px 16px;}
   .papy-title{font-size:26px;} .papy-sub{font-size:14px;}

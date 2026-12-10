@@ -15,6 +15,21 @@ function hasArt(src){
   return ART[src];
 }
 const nodeArt = t => hasArt(`assets/map/${t}.png`) ? `<img src="assets/map/${t}.png" alt="">` : NODE_ART[t].emoji;
+/* ---------- 卡面统一在这里画 ----------
+   默认不带任何 emoji，只有卡名和效果（简约）。两个例外：
+   · 放了 assets/cards/<卡名>.png（256×256 透明底），所有地方都显示这张卡面图；
+   · 选牌学习的题面卡用 emoji 当"提示图"（策划案 §6.4：卡面插图即提示图）。       */
+const TYPE_ZH = { atk:'攻击', def:'防御', skl:'技能' };
+const cardDesc = d => `${d.zh} · ${TYPE_ZH[d.type]}<br>${d.desc.replace(/\{v\}/g, d.v)}`;
+function cardHtml(c, { hint = false, name, desc, attrs = '', cls = '' } = {}){
+  const d = cardVals(c), src = `assets/cards/${d.en}.png`, img = hasArt(src);
+  return `<div class="card ${d.type}${img ? ' with-art' : ''}${c.up ? ' upgraded' : ''}${cls ? ' ' + cls : ''}" ${attrs}>
+    <div class="cost">${d.cost}</div>
+    ${img ? `<div class="art"><img src="${src}" alt=""></div>` : hint ? `<div class="art hint">${d.emoji}</div>` : ''}
+    <div class="cname">${name || cardName(c)}</div>
+    <div class="cdesc">${desc || cardDesc(d)}</div>
+  </div>`;
+}
 function toast(msg){
   document.querySelectorAll('.toast').forEach(t=>t.remove());
   const t = document.createElement('div'); t.className='toast'; t.textContent=msg;
