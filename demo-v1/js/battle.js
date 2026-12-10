@@ -70,7 +70,7 @@ function renderBattle(){
     <div class="battle-mid">
       <div class="energy-orb">${B.energy}<small>/${BAL.energy} ⚡</small></div>
       <div class="res-chip">🌀 第 ${B.turn} 回合</div>
-      ${B.taylorOk && !B.taylorUsed && !B.ended ? `<button class="taylor-btn res-chip" onclick="openTaylor()">🗼 塔之语 · 跟读拿奖励</button>`:''}
+      ${B.taylorOk && !B.taylorUsed && !B.ended && !B.over ? `<button class="taylor-btn res-chip" onclick="openTaylor()">🗼 塔之语 · 跟读拿奖励</button>`:''}
       <button class="endturn-btn" ${B.ended?'disabled':''} onclick="endTurn()">结束回合 ⏭</button>
     </div>
     ${B.tips?`<div class="battle-tip">💡 点击卡牌打出 · 留意敌人意图 · 打不过就多堆 🛡️ 护盾</div>`:''}
@@ -188,7 +188,7 @@ function lose(){
 /* ---------- 机制二：塔之语 ---------- */
 let __sr = null;
 function openTaylor(){
-  const B=S.B; if(!B || !B.taylorOk || B.taylorUsed) return;
+  const B=S.B; if(!B || !B.taylorOk || B.taylorUsed || B.ended || B.over) return;   // 战斗已结束（奖励弹出前的空档）不能再开
   const last = S._lastQuiz;                                 // 上一题若是单词图卡（没有句子），跟读时换成该词的例句
   const q = B.taylorSentence || (last && (last.s ? last : { ...last, s: questionFor(last.w).s || last.w }))
     || pick(SENT_POOLS[B.tier==='elite'?'elite':B.tier==='boss'?'boss':'enemy']);
