@@ -51,7 +51,7 @@ function pickReward(key){
     onRight: () => setTimeout(() => {
       ov.remove();
       document.getElementById('reward')?.remove();
-      S.deck.push(newCard(key)); learn(w); S.quizStats.ok++;
+      S.deck.push(newCard(key)); learn(w);
       toast(`新卡入手：${d.en} · ${d.zh}`);
       backToMap();
     }, 1100),
@@ -94,8 +94,7 @@ function renderChest(){
 }
 function takeChest(){
   if(S._chestRelic){ S.relics.push(S._chestRelic); S._chestRelic = null; }
-  S.gold += S._chestQuizOk ? BAL.chestGoldBonus : BAL.chestGold;
-  S.quizStats.ok += S._chestQuizOk ? 1 : 0;
+  S.gold += S._chestQuizOk ? BAL.chestGoldBonus : BAL.chestGold;   // 答对的次数在识句结束时已经记过，这里不再记
   SFX.coin();
   backToMap();
 }
