@@ -10,7 +10,7 @@ function openCardReward(){
   ov.innerHTML = `<div class="modal spotlight">
     <div class="tw-line" id="tw3"></div>
     <h2>战利品 · 选择一张卡</h2>
-    <p class="muted" style="font-size:13px">点击卡牌后，认出卡上的单词才能带走它</p>
+    <p class="muted" style="font-size:13px">认出卡名里的单词即可带走，已掌握的词可直接领取</p>
     <div class="row-center" id="reward-cards">
       ${keys.map(k => cardHtml(newCard(k), { attrs: `style="--r:0deg; --y:0px" onclick="pickReward('${k}')"` })).join('')}
     </div>
@@ -27,7 +27,8 @@ function openCardReward(){
 }
 function skipReward(){ document.getElementById('reward')?.remove(); backToMap(); }
 function pickReward(key){
-  const d = CARDS[key], w = key.toLowerCase();
+  if(document.getElementById('cardquiz')) return;
+  const d = CARDS[key], w = key.toLowerCase(), stage = PROFILE.getFam(w).s;
   // 注意：弹层本身只能带 overlay 类。spotlight 会改变定位方式，只能加在里面的 modal 上
   const ov = document.createElement('div'); ov.className='overlay'; ov.id='cardquiz';
   ov.innerHTML = `<div class="modal card-zoom spotlight">
@@ -38,27 +39,39 @@ function pickReward(key){
       desc: `？？？ · ${TYPE_ZH[d.type]}<br>${d.desc.replace(/\{v\}/g, d.v)}`,   // 遮住中文招式名，别让玩家看中文猜答案
       attrs: 'style="margin:44px auto 40px"',                         // 卡会放大 1.22 倍，上边距留够，别让费用宝石盖住标题
     })}
-    <p class="muted" style="font-size:12px; margin:0 0 12px">卡牌中文名已遮住：看卡面提示图，认出高亮的单词</p>
     <div id="q-body"></div>
     <button class="ghost" id="q-giveup">放弃本次奖励</button>
   </div>`;
   document.body.appendChild(ov);
-  // 正确选项是单词的本义（如 Tree = 树），不是卡牌的招式名
-  mountQuestion(ov.querySelector('#q-body'), { w, s:null, img:d.emoji }, {
-    title: '',
-    prompt: `卡名 <b>${d.en}</b> 里的单词，是什么意思？`,
-    hint: false, showWord: false,          // 卡面上已经写着单词，不再重复显示
-    onRight: () => setTimeout(() => {
-      ov.remove();
-      document.getElementById('reward')?.remove();
-      S.deck.push(newCard(key)); learn(w);
-      toast(`新卡入手：${d.en} · ${d.zh}`);
-      backToMap();
-    }, 1100),
-  });
-  // 策划案 §6.4：主动放弃是唯一的退出方式 —— 放弃就是不要这次奖励了；这个词记入生词本，之后优先再遇到
-  ov.querySelector('#q-giveup').onclick = () => {
-    BOOK.wrong(w);
+  const body = ov.querySelector('#q-body'), giveUp = ov.querySelector('#q-giveup');
+  function takeCard(){
+    if(!ov.isConnected) return;
+    ov.remove();
+    document.getElementById('reward')?.remove();
+    S.deck.push(newCard(key)); learn(w);
+    toast(`新卡入手：${d.en} · ${d.zh}`);
+    backToMap();
+  }
+  if(PROFILE.isMastered(w)){
+    body.innerHTML = '<p class="quiz-said">✨ 该词已掌握 ✓</p><button class="ghost listen">🔊 听发音</button><button class="primary" id="take-card">收入牌组</button>';
+    body.querySelector('.listen').onclick = () => speak(w);
+    body.querySelector('#take-card').onclick = takeCard;
+  } else {
+    let fog = null;
+    if(stage === 1 || stage === 2){
+      fog = document.createElement('span');
+      fog.className = 'fog-mask';
+      fog.textContent = '？';
+      ov.querySelector('.art').appendChild(fog);
+    }
+    mountQuestion(body, { w, s:null, img:d.emoji }, {
+      title:'', prompt:`卡名 <b>${d.en}</b> 里的单词，是什么意思？`,
+      hint:false, showWord:false, fog,
+      onRight: () => { giveUp.disabled = true; setTimeout(takeCard, 650); },
+    });
+  }
+  giveUp.onclick = () => {
+    if(!PROFILE.isMastered(w)) BOOK.wrong(w);
     document.getElementById('reward')?.remove(); ov.remove();
     toast('已放弃本次奖励');
     backToMap();

@@ -3,6 +3,7 @@
    ========================================================= */
 let __screen = null;
 function render(){
+  $app.classList.toggle('on-map', S.screen === 'map');
   $app.classList.remove('screen-enter'); void $app.offsetWidth; $app.classList.add('screen-enter');
   if(S.screen !== __screen){ __screen = S.screen; scrollTo(0, 0); }   // 换界面时回到页面顶部：小屏上战斗页会被往下滚，不回顶下一屏就顶到半截
   if(S.screen==='title') return renderTitle();
@@ -10,6 +11,8 @@ function render(){
   if(S.screen==='battle') return renderBattle();
   if(S.screen==='rest') return renderRest();
   if(S.screen==='chest') return renderChest();
+  if(S.screen==='shop') return renderShop();
+  if(S.screen==='event') return renderEvent();
   if(S.screen==='end') return renderEnd();
 }
 /* ---------- 标题页 ---------- */
@@ -21,13 +24,22 @@ function renderTitle(){
     <div class="logo-en">BABEL · TOWER</div>
     <div class="title-sub">杀戮尖塔式卡牌爬塔 · 英语零起点学习游戏</div>
     <div><span class="tag">角色：生物学家 🌼</span><span class="tag">一层约 15 分钟</span><span class="tag">零基础可玩</span></div>
+    <div class="study-settings">
+      <div class="study-label">学习段位</div>
+      <div class="stage-switch">
+        <button data-stage="L0a" aria-pressed="${PROFILE.getStage()==='L0a'}" ${phonicsEntries.length ? '' : 'disabled'} onclick="PROFILE.setStage('L0a'); renderTitle()">L0a 自然拼读<small>${phonicsEntries.length ? '零基础起步' : '未加载拼读词库'}</small></button>
+        <button data-stage="L1" aria-pressed="${PROFILE.getStage()==='L1'}" onclick="PROFILE.setStage('L1'); renderTitle()">L1 基础单词<small>生物词汇</small></button>
+      </div>
+      <button id="silent-mode" role="switch" aria-checked="${PROFILE.isSilent()}" onclick="PROFILE.setSilent(!PROFILE.isSilent()); renderTitle()">🔇 课堂静音模式 · 免开麦 <i></i></button>
+    </div>
     <button class="primary cta" onclick="startRun()">开始爬塔 ▶</button>
-    ${BOOK.active().length ? `<div style="margin-top:14px"><button onclick="showWordBook()">📕 生词本里有 ${BOOK.active().length} 个词待复习</button></div>` : ''}
+    ${BOOK.active().length || BOOK.mastered().length ? `<div style="margin-top:14px"><button onclick="showWordBook()">📕 生词本里有 ${BOOK.active().length} 个词待复习</button></div>` : ''}
     <p class="footer-note">师生共创项目 · Demo v2 · 词表随正式版扩展至完整自然拼读课程</p>
   </div>`;
 }
 function startRun(){
   S.maxHp=BAL.maxHp; S.hp=BAL.maxHp; S.gold=0; S.deck=START_DECK.map(k=>newCard(k));
+  S.potions=[]; S.shopRemovedCount=0; S._shop=null; S._event=null; S._lastQuiz=null;
   S.relics=[]; S.current=null; S.visited=[]; S.map=generateMap();
   S.learned=new Set(); S.quizStats={ok:0,bad:0}; S.review={seen:0,right:0,mastered:0}; S.battlesWon=0; S.B=null;
   S.screen='map'; render();
@@ -58,7 +70,7 @@ function prologueNext(){
 /* ---------- 结算 ---------- */
 function renderEnd(){
   const win = S.win;
-  const learned = [...S.learned].filter(w => WORDS[w]);
+  const learned = [...S.learned].filter(w => WORDS[w] || phonicsEntries.some(q => q.w === w));
   const relics = S.relics;                       // 修：遗物直接读 S.relics，不再混进 S.learned
   const due = BOOK.active();
   const chip = w => `<span class="word-chip" onclick="speak('${w}')" title="点击听发音">${w} · ${wordZh(w)}</span>`;
@@ -82,7 +94,8 @@ function renderEnd(){
       <div class="stat-box"><b>${S.gold}</b><span>金币</span></div>
     </div>
     <p style="margin-top:20px"><button class="primary cta" style="font-size:17px; padding:13px 40px" onclick="startRun()">🔁 再来一局</button>
-      <button onclick="showWordBook()">📕 查看生词本</button></p>
+      <button onclick="showWordBook()">📕 查看生词本</button>
+      <button onclick="S.screen='title'; render()">返回标题</button></p>
     <p class="footer-note">Demo v2 · 词表会随正式版扩展至完整自然拼读课程（L0）与教材句（L4）</p>
   </div>`;
 }
@@ -106,10 +119,12 @@ function showWordBook(){
       ${act.length && !inBattle ? `<button class="primary" id="wb-drill">开始复习（${act.length} 个）</button>` : ''}
       <button id="wb-close">关闭</button>
     </div>
+    <button class="ghost" id="wb-reset">🗑️ 清空生词本</button>
     ${act.length && inBattle ? '<p class="muted" style="font-size:12px; margin-top:8px">战斗结束后可以集中复习</p>' : ''}
   </div>`;
   document.body.appendChild(ov);
   ov.querySelector('#wb-close').onclick = () => ov.remove();
+  ov.querySelector('#wb-reset').onclick = () => { BOOK.reset(); render(); showWordBook(); };
   const drill = ov.querySelector('#wb-drill');
   if(drill) drill.onclick = () => { ov.remove(); startReviewDrill(); };
 }
@@ -139,8 +154,7 @@ function startReviewDrill(){
       <div id="q-body"></div>
       <button class="ghost" id="drill-skip">跳过这个</button>`;
     let miss = false;                                            // 先答错再答对的不算"一次就答对"
-    mountQuestion(body.querySelector('#q-body'), q, { title: '', onWrong: () => { miss = true; }, onRight: () => { if(!miss) stat.right++; setTimeout(next, 1100); } });
-    speak(q.s || q.w);
+    mountQuestion(body.querySelector('#q-body'), q, { title: '', onWrong: () => { miss = true; }, onRight: () => { if(!miss) stat.right++; body.querySelector('#drill-skip').disabled = true; setTimeout(next, 650); } });
     body.querySelector('#drill-skip').onclick = next;
   };
   next();
