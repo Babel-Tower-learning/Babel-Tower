@@ -12,14 +12,24 @@ const BAL = {
 
   /* ---------- 奖励 ---------- */
   quizAtkBonus: 2,        // 识句答对 → 本场战斗攻击 +N
-  taylorBlock: 6,         // 塔之语奖励：护盾
-  taylorAtkBonus: 1,      // 塔之语奖励：本场攻击
+  get taylorBlock(){ return this.taylorStar2Block; }, // 兼容旧版标准奖
+  get taylorAtkBonus(){ return this.taylorStar2Atk; },
+  taylorStar3Coverage: 0.6, taylorStar2Coverage: 0.35,
+  taylorStar3Block: 8, taylorStar3Atk: 2,
+  taylorStar2Block: 5, taylorStar2Atk: 1,
   goldNormal: 8,          // 普通战斗金币
   goldElite: 20,          // 精英金币
   goldBoss: 50,           // 关底金币
   chestGold: 25,          // 宝箱金币
   chestGoldBonus: 50,     // 宝箱识句答对时的金币
   eliteRelicChance: 1,    // 精英掉落遗物的概率（文档 §5.1：精英必掉遗物）
+
+  /* ---------- 商店、药水与未知节点 ---------- */
+  shopCardCommon: 50, shopCardRare: 95, shopRelic: 125,
+  shopRemoveBase: 50, shopRemoveStep: 25,
+  shopQuizDiscount: 0.2, shopTaylorDiscount: 0.1,
+  maxPotions: 2, potionDropNormal: 0.25, potionDropElite: 0.5,
+  unknownWeights: { event: 0.5, enemy: 0.25, shop: 0.15, chest: 0.1 },
 
   /* ---------- 休息 ---------- */
   restHeal: 14,
@@ -40,3 +50,10 @@ const BAL = {
   masteredReviewChance: 0.1,   // 没有任何生词时，温故已掌握词的概率
   cardReviewWeight: 0.6,  // 卡牌奖励里优先出现生词对应卡的概率
 };
+
+// 识句失败或跳过只给保底，不扣资源。普通事件选项仍可有交易成本。
+function eventConsolation(effect){
+  if(!(effect.gold < 0 || effect.heal < 0)) return effect;
+  const gold = Math.max(0, effect.gold || 0), heal = Math.max(0, effect.heal || 0);
+  return { ...effect, gold, heal, text:gold || heal ? '你读懂了其中一部分，收下了一份小礼物。' : '你记下了这段古语，下次再来试试吧。' };
+}
